@@ -270,7 +270,7 @@ form.ef-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; align
 form.ef-grid .field input{ min-width:0; }
 form.ef-grid > button{ grid-column:1 / -1; }
 .field label{ font-size:12px; font-weight:600; color:var(--muted); }
-input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],input[type=password],select,textarea{
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],input[type=url],input[type=password],select,textarea{
   min-height:44px; padding:0 13px; border-radius:12px; font-size:16px;      /* 16px = no zoom-on-focus on iPhone */
   background:var(--panel-2); border:1px solid var(--border); color:var(--text); width:100%;
 }
@@ -1404,7 +1404,6 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
         <div class="card-head"><h2>Data &amp; sync</h2></div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
           <div class="status-pill offline" id="sync-status-dot" title="Sync with your other devices on the same WiFi"><span class="dot"></span>Sync</div>
-          <div id="cloud-status" style="display:none; align-items:center; gap:8px;"></div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="iconbtn" id="backupToggle">Auto-backup: off</button>
@@ -1414,6 +1413,22 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
         </div>
         <div class="muted-sm" style="margin-top:12px;" id="backup-status"></div>
       </section>
+
+      <details class="card" id="cloud-card">
+        <summary>Cloud sync <span class="muted-sm" id="cloud-summary">— optional</span></summary>
+        <div id="cloud-setup" style="margin-top:10px;">
+          <p class="muted-sm" style="margin:0 0 10px;">Keeps a copy of your data online and in step across your devices. It needs a free <b>Supabase</b> project of your own: paste its Project URL and anon public key here, run the setup SQL once, and turn off “Confirm email” (Authentication → Providers → Email).</p>
+          <div class="field"><label for="cloud-url">Project URL</label><input type="url" id="cloud-url" placeholder="https://abcdxyz.supabase.co" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+          <div class="field"><label for="cloud-key">Anon public key</label><input type="text" id="cloud-key" placeholder="eyJ… or sb_publishable_…" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;"><button class="btn small" id="cloud-connect-btn" type="button">Connect</button><button class="iconbtn" id="cloud-sql-btn" type="button">Copy setup SQL</button></div>
+        </div>
+        <div id="cloud-account" style="margin-top:10px;" hidden>
+          <div class="muted-sm" id="cloud-line"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;" id="cloud-actions"></div>
+        </div>
+        <div class="muted-sm" id="cloud-msg" style="margin-top:8px;"></div>
+        <textarea id="cloud-sql-box" readonly hidden style="width:100%; height:120px; margin-top:8px; font-size:11px;" aria-label="Setup SQL"></textarea>
+      </details>
 
       <section class="card">
         <div class="card-head"><h2>About</h2></div>
@@ -1443,11 +1458,9 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
           <input type="password" id="auth-password" class="auth-input" placeholder="Password">
           <div class="auth-message" id="auth-message"></div>
           <button class="btn" id="auth-submit-btn" style="width:100%; margin-top:4px;">Log In</button>
-          <button class="btn small" id="auth-google-btn" style="width:100%; margin-top:8px;">Continue with Google</button>
-          <div style="text-align:center; margin-top:10px;"><a href="#" id="auth-forgot-link" style="font-size:12px; color:var(--muted);">Forgot password?</a></div>
         </div>
         <div class="auth-skip" style="display:none; text-align:center; padding:14px; border-top:1px solid var(--border-soft); font-size:12.5px; color:var(--muted); cursor:pointer;">
-          Skip — use Summit locally on this device only
+          Not now — keep using Summit on this device only
         </div>
       </div>
     </div>
@@ -1472,7 +1485,6 @@ const STORAGE_KEY = "summit-data-v1";
 // Leave as-is to keep Summit fully local-only (no accounts, no cloud).
 const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
 const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
-const CLOUD_CONFIGURED = SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" && SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY";
 let supa = null;   // created on demand by initCloudAuth() — nothing external loads for local-only use
 let currentUser = null;
 
@@ -1546,7 +1558,6 @@ function save(){
     }
   }
   scheduleSyncPush();
-  if(currentUser) scheduleCloudPush();
 }
 async function downloadBackup(silent){
   const json = JSON.stringify(state, null, 2);
@@ -1673,7 +1684,7 @@ function loadScript(urls){
 }
 const CHART_SRC = ["vendor/chart.umd.js", "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"];
 const CONFETTI_SRC = ["vendor/confetti.browser.js", "https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.2/confetti.browser.min.js"];
-const SUPABASE_SRC = ["vendor/supabase.js", "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"];
+const SUPABASE_SRC = ["vendor/supabase.js"];
 function ensureChart(){ return typeof Chart !== "undefined" ? Promise.resolve() : loadScript(CHART_SRC); }
 function reducedMotion(){ return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
 
@@ -1695,35 +1706,42 @@ document.addEventListener("pointerdown", e => {
   }
 }, true);
 
-// ==================== LAN SYNC ====================
-// Mac-hosted sync: this device pushes/pulls against the local server
-// (server.js) so any device on the same WiFi loading Summit through it
-// shares one dataset. Last-write-wins by updatedAt. Fails silently and
-// falls back to local-only storage when the server isn't reachable —
-// nothing here ever blocks normal use of the app.
-let syncPushTimer = null;
+// ==================== SYNC (Mac app + optional cloud account) ====================
+// One engine, two possible destinations: the Mac app (server.js, same Wi-Fi) or a Supabase cloud account.
+// Both use the same safe rules: a debounced push, a cheap version check, a three-way merge when two devices
+// edited while apart, and bookkeeping next to the data so an interrupted send is never lost.
+// Nothing here ever blocks normal use of the app: when there is nothing to sync with, Summit stays local.
 let syncDisabled = false;      // true when there is no Summit server to sync with (static hosting, file://)
-function syncStatusUpdate(st){
+function syncStatusUpdate(st, who){
   if(st === true) st = "online"; else if(st === false) st = "offline";
   const el = document.getElementById("sync-status-dot");
   if(!el) return;
-  el.className = "status-pill " + st;
-  el.innerHTML = '<span class="dot"></span>' + (st === "local" ? "This device only" : st === "online" ? "Synced with your Mac" : "Sync offline");
+  el.className = "status-pill " + (st === "setup" || st === "auth" ? "offline" : st);
+  el.innerHTML = '<span class="dot"></span>' + (st === "local" ? "This device only" : st === "online" ? "Synced with " + (who || "your Mac") : st === "setup" ? "Cloud setup needed" : st === "auth" ? "Signed out of cloud" : "Sync offline");
 }
 function disableSync(){ syncDisabled = true; syncStatusUpdate("local"); }
 async function jsonOrBad(res){ try{ return { ok: true, data: await res.json() }; }catch(e){ return { ok: false }; } }
-// Two small bookkeeping values live next to the data:
-//   base  = the server version this device last agreed with
-//   dirty = this device has changes the server has not confirmed yet
-// With them, an edit whose push was cut short (app closed, phone locked, Wi-Fi gone) is sent later,
-// and edits made on two devices while apart are merged instead of one silently erasing the other.
-const SYNC_BASE_KEY = "summit-sync-base", SYNC_DIRTY_KEY = "summit-sync-dirty";
-const SYNC_SNAP_KEY = "summit-sync-snap", SYNC_INFLIGHT_KEY = "summit-sync-inflight";
+// Bookkeeping that lives next to the data, one set per destination:
+//   base     = the version this device last agreed on with the destination
+//   dirty    = this device has changes the destination has not confirmed yet
+//   snap     = the data as it was at that agreement (the common ancestor for the three-way merge)
+//   inflight = version of a send that was cut short, so a send whose answer got lost is recognised
+//   force    = a backup was just restored: our copy must replace theirs (not be merged with it) at the next contact
+const SYNC_KEYS = {
+  lan:   { base: "summit-sync-base",  dirty: "summit-sync-dirty",  snap: "summit-sync-snap",  inflight: "summit-sync-inflight", force: "summit-sync-force" },
+  cloud: { base: "summit-cloud-base", dirty: "summit-cloud-dirty", snap: "summit-cloud-snap", inflight: "summit-cloud-inflight", force: "summit-cloud-force" }
+};
+const SYNC_BASE_KEY = SYNC_KEYS.lan.base, SYNC_DIRTY_KEY = SYNC_KEYS.lan.dirty, SYNC_SNAP_KEY = SYNC_KEYS.lan.snap, SYNC_INFLIGHT_KEY = SYNC_KEYS.lan.inflight;
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k, v){ try{ if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); }catch(e){} }
-function lsSetSnap(text){ if(text.length > 1500000){ lsSet(SYNC_SNAP_KEY, null); return; } try{ localStorage.setItem(SYNC_SNAP_KEY, text); }catch(e){ lsSet(SYNC_SNAP_KEY, null); } }   // too big for storage → no snapshot, merges fall back to "server wins"
 function readSnap(){ try{ const t = lsGet(SYNC_SNAP_KEY); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
-const syncBase = () => Number(lsGet(SYNC_BASE_KEY)) || 0;
+function resetSyncBookkeeping(){ Object.values(SYNC_KEYS).forEach(K => Object.values(K).forEach(k => lsSet(k, null))); }
+
+// What counts as "the person has really used the app" (used to avoid pointless prompts and to decide first-contact merges)
+const DATA_KEYS = ["lifts", "food", "tasks", "habits", "journal", "bodyweights", "goals"];
+function stateHasData(s){ return !!s && DATA_KEYS.some(k => Array.isArray(s[k]) && s[k].length); }
+function hasUserData(){ return stateHasData(state); }
+
 
 // ---- backup safety net ----
 // On an iPhone the data lives only in the app's own storage, and there is no silent auto-backup there.
@@ -1734,9 +1752,10 @@ const LAST_BACKUP_KEY = "summit-last-backup", FIRST_USE_KEY = "summit-first-use"
 if(!lsGet(FIRST_USE_KEY)) lsSet(FIRST_USE_KEY, Date.now());
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}   // ask the browser not to evict the data
 const daysSince = ts => Math.floor((Date.now() - Number(ts)) / 86400000);
-function hasUserData(){ return ["lifts", "food", "tasks", "habits", "journal", "bodyweights", "goals"].some(k => Array.isArray(state[k]) && state[k].length); }
+const syncBase = () => lanEngine.base();
+function keptElsewhere(){ return syncBase() > 0 || !!(cloudEngine && cloudEngine.base() > 0); }
 function backupDue(){
-  if(currentUser || syncBase() > 0 || !hasUserData()) return null;
+  if(keptElsewhere() || !hasUserData()) return null;
   const last = Number(lsGet(LAST_BACKUP_KEY)) || 0;
   const days = daysSince(last || Number(lsGet(FIRST_USE_KEY)) || Date.now());
   return days >= 7 ? { never: !last, days } : null;
@@ -1753,21 +1772,9 @@ function markBackedUp(){
   try{ if(typeof renderHome === "function" && document.getElementById("home-attention")) renderHome(); }catch(e){}
 }
 function backupStatusText(){
-  if(currentUser) return "Signed in — your data is also kept in your cloud account. Last file backup: " + backupAgoText() + ".";
+  if(cloudEngine && cloudEngine.base() > 0) return "Synced with your cloud account, which keeps a copy. Last file backup: " + backupAgoText() + ".";
   if(syncBase() > 0) return "Synced with the Mac app, which keeps a daily copy. Last file backup: " + backupAgoText() + ".";
   return "Your data lives on this device only. Last backup: " + backupAgoText() + ". Save a copy now and then (Files or iCloud Drive).";
-}
-const syncDirty = () => lsGet(SYNC_DIRTY_KEY) === "1";
-let syncBusy = false, syncQueued = false;
-
-function scheduleSyncPush(){
-  if(syncDisabled) return;
-  lsSet(SYNC_DIRTY_KEY, "1");
-  if(syncPushTimer) clearTimeout(syncPushTimer);
-  syncPushTimer = setTimeout(() => { syncPushTimer = null; syncNow(); }, 900);
-}
-function flushSyncPush(){   // the app is going to the background: send now instead of waiting for the timer
-  if(syncPushTimer){ clearTimeout(syncPushTimer); syncPushTimer = null; syncNow(); }
 }
 
 // Merging two versions of the data. The snapshot is the last version both sides agreed on, so we can tell
@@ -1805,8 +1812,8 @@ function mergeList(k, B, L, R){
   });
   return here.concat(out);
 }
-function mergeLocalIntoRemote(remoteRaw){
-  const local = state, snap = readSnap(), out = normalizeState(remoteRaw);
+function mergeLocalIntoRemote(remoteRaw, snapArg){
+  const local = state, snap = snapArg !== undefined ? snapArg : readSnap(), out = normalizeState(remoteRaw);
   new Set([...Object.keys(local), ...Object.keys(out)]).forEach(k => {
     if(k === "updatedAt") return;
     const L = local[k], R = out[k], B = snap ? snap[k] : undefined;
@@ -1828,225 +1835,325 @@ function mergeLocalIntoRemote(remoteRaw){
   out.updatedAt = Math.max(Date.now(), (remoteRaw.updatedAt || 0) + 1, (local.updatedAt || 0) + 1);
   return out;
 }
-async function postState(depth = 0){
-  if(syncPushTimer){ clearTimeout(syncPushTimer); syncPushTimer = null; }
-  const sentAt = state.updatedAt, body = JSON.stringify(state);
-  lsSet(SYNC_INFLIGHT_KEY, sentAt);                                 // if the app is closed mid-send, the next start can tell the server did get it
-  const res = await fetch("api/state", { method: "POST", headers: {"Content-Type":"application/json"}, body });
-  const r = await jsonOrBad(res);
-  if(!res.ok || !r.ok){ if(res.status === 404 || res.status === 405 || res.ok) disableSync(); else syncStatusUpdate("offline"); return; }
-  syncStatusUpdate("online");
-  if(r.data && r.data.applied === false && r.data.current){          // the server moved on while we were sending
-    state = mergeLocalIntoRemote(r.data.current); save_noPush(); lsSet(SYNC_BASE_KEY, r.data.current.updatedAt); lsSetSnap(JSON.stringify(r.data.current)); renderAll();
-    if(depth < 2) await postState(depth + 1);
-    return;
+
+// ---- the engine ----
+// net = { version(), get(), put(body) } → { st: "ok" | "offline" | "gone" | "setup" | "auth", ... }
+function createSyncEngine(cfg){
+  const K = cfg.keys, net = cfg.net;
+  let timer = null, busy = false, queued = false, pausedUntil = 0, lastRun = 0;
+  const E = { disabled: false, pollMs: cfg.pollMs || 5000 };
+  const baseOf = () => Number(lsGet(K.base)) || 0;
+  const isDirty = () => lsGet(K.dirty) === "1" || !!timer;
+  const readSnapK = () => { try{ const t = lsGet(K.snap); return t ? JSON.parse(t) : null; }catch(e){ return null; } };
+  const setSnap = text => { if(text.length > 1500000){ lsSet(K.snap, null); return; } try{ localStorage.setItem(K.snap, text); }catch(e){ lsSet(K.snap, null); } };   // too big for storage → no snapshot, merges fall back to "server wins"
+  function failed(r){
+    if(r.st === "ok") return false;
+    if(r.st === "gone"){ E.disabled = true; if(cfg.onGone) cfg.onGone(); }
+    else if(r.st === "setup" || r.st === "auth"){ pausedUntil = Date.now() + 60000; cfg.status(r.st); }
+    else cfg.status("offline");
+    return true;
   }
-  lsSet(SYNC_BASE_KEY, sentAt); lsSet(SYNC_INFLIGHT_KEY, null); lsSetSnap(body);
-  if(state.updatedAt === sentAt) lsSet(SYNC_DIRTY_KEY, null);       // changes made while sending stay dirty and go out next
-}
-async function adoptServer(mergeLocal){
-  const res = await fetch("api/state");
-  const r = await jsonOrBad(res);
-  if(!res.ok || !r.ok){ if(res.status === 404 || res.status === 405 || res.ok) disableSync(); else syncStatusUpdate("offline"); return; }
-  syncStatusUpdate("online");
-  const remote = r.data;
-  if(!remote || !remote.updatedAt){ await postState(); return; }
-  if(mergeLocal){
-    state = mergeLocalIntoRemote(remote); save_noPush(); lsSet(SYNC_BASE_KEY, remote.updatedAt); lsSetSnap(JSON.stringify(remote)); renderAll();
-    await postState(); toast("Merged with your Mac");
-  }else{
-    state = normalizeState(remote); save_noPush(); lsSet(SYNC_BASE_KEY, remote.updatedAt); lsSetSnap(JSON.stringify(remote)); lsSet(SYNC_DIRTY_KEY, null); renderAll();
-  }
-}
-// One routine decides what to do — send, receive or merge — from the server version alone (a tiny request).
-async function syncNow(){
-  if(syncDisabled) return;
-  if(syncBusy){ syncQueued = true; return; }
-  syncBusy = true;
-  try{
-    const vres = await fetch("api/state/version");
-    if(!vres.ok){ if(vres.status === 404 || vres.status === 405) disableSync(); else syncStatusUpdate("offline"); return; }
-    const v = await jsonOrBad(vres);
-    if(!v.ok){ disableSync(); return; }                    // an HTML page came back: a static host, not the Mac app
-    syncStatusUpdate("online");
-    const sv = (v.data && v.data.updatedAt) || 0, dirty = syncDirty() || !!syncPushTimer;
-    let base = syncBase();
-    if(base && sv && sv !== base && sv === (Number(lsGet(SYNC_INFLIGHT_KEY)) || 0)){   // our own last send did arrive; we were closed before hearing back
-      base = sv; lsSet(SYNC_BASE_KEY, sv); lsSet(SYNC_SNAP_KEY, null);
+  async function post(depth = 0){
+    if(timer){ clearTimeout(timer); timer = null; }
+    const sentAt = state.updatedAt, body = JSON.stringify(state);
+    lsSet(K.inflight, sentAt);                                       // if the app is closed mid-send, the next start can tell the other side did get it
+    const r = await net.put(body);
+    if(failed(r)) return false;
+    cfg.status("online");
+    if(r.applied === false && r.current){                            // the other side moved on while we were sending
+      state = mergeLocalIntoRemote(r.current, readSnapK()); save_noPush(); lsSet(K.base, r.current.updatedAt); setSnap(JSON.stringify(r.current)); renderAll();
+      return depth < 2 ? await post(depth + 1) : false;
     }
-    if(!sv){ await postState(); return; }                  // nothing on the server yet: seed it
-    if(!base || sv < base){                                // first contact, older install or reset server: plain last-write-wins
-      if(sv > state.updatedAt) await adoptServer(false);
-      else if(sv < state.updatedAt) await postState();
-      else lsSet(SYNC_BASE_KEY, sv);
-      return;
-    }
-    if(sv === base){ if(dirty || state.updatedAt > base) await postState(); return; }
-    await adoptServer(dirty);                              // the server changed since we last agreed: take it (merging our own pending changes)
-  }catch(err){ syncStatusUpdate("offline"); }
-  finally{
-    syncBusy = false;
-    if(syncQueued){ syncQueued = false; syncNow(); }
+    lsSet(K.base, sentAt); lsSet(K.inflight, null); setSnap(body);
+    if(state.updatedAt === sentAt) lsSet(K.dirty, null);             // changes made while sending stay dirty and go out next
+    return true;
   }
+  // mode: "replace" = take theirs · "merge" = combine ours into theirs · "auto" = first contact: merge when both sides have data
+  async function adopt(mode){
+    const r = await net.get();
+    if(failed(r)) return;
+    cfg.status("online");
+    const remote = r.data;
+    if(!remote || !remote.updatedAt){ await post(); return; }
+    if(mode === "auto") mode = stateHasData(remote) ? (hasUserData() ? "merge" : "replace") : "push";
+    if(mode === "push"){ await post(); return; }
+    if(mode === "merge"){
+      state = mergeLocalIntoRemote(remote, readSnapK()); save_noPush(); lsSet(K.base, remote.updatedAt); setSnap(JSON.stringify(remote)); renderAll();
+      await post(); toast("Merged with " + cfg.label);
+    }else{
+      state = normalizeState(remote); save_noPush(); lsSet(K.base, remote.updatedAt); setSnap(JSON.stringify(remote)); lsSet(K.dirty, null); renderAll();
+    }
+  }
+  // One routine decides what to do — send, receive or merge — from the other side's version alone (a tiny request).
+  async function syncNow(force){
+    if(E.disabled) return;
+    if(force) pausedUntil = 0;
+    if(Date.now() < pausedUntil) return;
+    if(busy){ queued = true; return; }
+    busy = true; lastRun = Date.now();
+    try{
+      const v = await net.version();
+      if(failed(v)) return;
+      cfg.status("online");
+      const sv = v.updatedAt || 0, dirty = isDirty();
+      let base = baseOf();
+      if(base && sv && sv !== base && sv === (Number(lsGet(K.inflight)) || 0)){   // our own last send did arrive; we were closed before hearing back
+        base = sv; lsSet(K.base, sv); lsSet(K.snap, null);
+      }
+      if(lsGet(K.force) === "1"){                                    // a restored backup replaces what the other side holds
+        if(sv >= state.updatedAt){ state.updatedAt = sv + 1; save_noPush(); }
+        if(await post()) lsSet(K.force, null);                       // (kept until it really went through)
+        return;
+      }
+      if(!sv){ await post(); return; }                               // nothing there yet: seed it
+      if(!base || sv < base){                                        // first contact, older install or reset server
+        if(cfg.firstContact === "merge" && !base) await adopt("auto");
+        else if(sv > state.updatedAt) await adopt("replace");        // plain last-write-wins
+        else if(sv < state.updatedAt) await post();
+        else lsSet(K.base, sv);
+        return;
+      }
+      if(sv === base){ if(dirty || state.updatedAt > base) await post(); return; }
+      await adopt(dirty ? "merge" : "replace");                      // it changed since we last agreed: take it (merging our own pending changes)
+    }catch(err){ cfg.status("offline"); }
+    finally{
+      busy = false;
+      if(queued){ queued = false; syncNow(); }
+    }
+  }
+  E.syncNow = syncNow;
+  E.replaceRemote = () => { lsSet(K.force, "1"); };
+  E.base = baseOf;
+  E.dirty = isDirty;
+  E.lastRun = () => lastRun;
+  E.schedule = () => { if(E.disabled) return; lsSet(K.dirty, "1"); if(timer) clearTimeout(timer); timer = setTimeout(() => { timer = null; syncNow(); }, cfg.delay || 900); };
+  E.flush = () => { if(timer){ clearTimeout(timer); timer = null; syncNow(); } };   // the app is going to the background: send now instead of waiting
+  E.reset = () => { if(timer){ clearTimeout(timer); timer = null; } Object.values(K).forEach(k => lsSet(k, null)); };
+  return E;
 }
-function syncPull(){ if(!document.hidden) syncNow(); }   // regular check while the app is on screen
-// save without re-triggering a push (used when we just adopted server data)
+
+// ---- destination 1: the Mac app ----
+const lanNet = {
+  async version(){
+    try{
+      const res = await fetch("api/state/version");
+      if(!res.ok) return { st: (res.status === 404 || res.status === 405) ? "gone" : "offline" };
+      const v = await jsonOrBad(res);
+      if(!v.ok) return { st: "gone" };                               // an HTML page came back: a static host, not the Mac app
+      return { st: "ok", updatedAt: (v.data && v.data.updatedAt) || 0 };
+    }catch(e){ return { st: "offline" }; }
+  },
+  async get(){
+    try{
+      const res = await fetch("api/state"), r = await jsonOrBad(res);
+      if(!res.ok || !r.ok) return { st: (res.status === 404 || res.status === 405 || res.ok) ? "gone" : "offline" };
+      return { st: "ok", data: r.data };
+    }catch(e){ return { st: "offline" }; }
+  },
+  async put(body){
+    try{
+      const res = await fetch("api/state", { method: "POST", headers: {"Content-Type":"application/json"}, body }), r = await jsonOrBad(res);
+      if(!res.ok || !r.ok) return { st: (res.status === 404 || res.status === 405 || res.ok) ? "gone" : "offline" };
+      return { st: "ok", applied: !(r.data && r.data.applied === false), current: r.data && r.data.current };
+    }catch(e){ return { st: "offline" }; }
+  }
+};
+const lanEngine = createSyncEngine({ keys: SYNC_KEYS.lan, net: lanNet, label: "your Mac", pollMs: 5000, status: st => syncStatusUpdate(st, "your Mac"), onGone: () => { syncDisabled = true; syncStatusUpdate("local"); } });
+
+// ---- destination 2: a Supabase cloud account (created once someone is signed in) ----
+let cloudEngine = null, cloudState = "idle";
+const activeEngine = () => (cloudEngine && !cloudEngine.disabled) ? cloudEngine : lanEngine;
+function scheduleSyncPush(){ activeEngine().schedule(); }
+function flushSyncPush(){ activeEngine().flush(); }
+function syncNow(){ return activeEngine().syncNow(); }
+function syncPull(){                                                // regular check while the app is on screen
+  if(document.hidden) return;
+  const e = activeEngine();
+  if(Date.now() - e.lastRun() >= e.pollMs - 500) e.syncNow();
+}
+// save without re-triggering a push (used when we just adopted data from the other side)
 function save_noPush(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
 }
 setInterval(syncPull, 5000);
-document.addEventListener("visibilitychange", () => { if(document.hidden) flushSyncPush(); else syncPull(); });
+document.addEventListener("visibilitychange", () => { if(document.hidden) flushSyncPush(); else syncNow(); });
 window.addEventListener("pagehide", flushSyncPush);
 
-// ==================== CLOUD ACCOUNTS (multi-user, via Supabase) ====================
-// Fully additive to the local/LAN experience above — signing in adds cross-
-// internet sync scoped to one account; skipping it (or leaving Supabase
-// unconfigured) keeps Summit exactly as local-only as it's always been.
-// Data isolation between users is enforced by Postgres Row Level Security
-// on Supabase's side (see summit-schema.sql), not by anything client-side —
-// that's the correct place for it, since client code can't be trusted.
-let cloudPushTimer = null;
+const syncDirty = () => lanEngine.dirty();
 
-function cloudStatusUpdate(){
-  const el = document.getElementById("cloud-status");
-  if(!el) return;
-  if(!CLOUD_CONFIGURED){ el.style.display = "none"; return; }
-  el.style.display = "flex";
-  if(currentUser){
-    el.innerHTML = `<span class="mono" style="font-size:11px; color:var(--muted);">${currentUser.email}</span><button class="iconbtn" id="cloud-signout-btn">Sign out</button>`;
-    document.getElementById("cloud-signout-btn").addEventListener("click", cloudSignOut);
-  } else {
-    el.innerHTML = `<button class="iconbtn" id="cloud-signin-btn">Sign in to sync</button>`;
-    document.getElementById("cloud-signin-btn").addEventListener("click", () => showAuthGate(false));
+// ==================== CLOUD ACCOUNT (optional, via Supabase) ====================
+// Off unless the person connects their own free Supabase project (Settings → Cloud sync). Then signing in
+// keeps a copy of the data online and in step across devices. Isolation between accounts is enforced by
+// Postgres Row Level Security (see summit-schema.sql), not by anything in this file.
+const CLOUD_CFG_KEY = "summit-cloud-config";
+const SCHEMA_SQL = "-- Summit \u2014 cloud sync setup\n-- Run this once in your Supabase project: SQL Editor -> New query -> paste -> Run.\n-- It is safe to run again (it only creates what is missing and refreshes the rest).\n--\n-- What it does:\n--   1. One table, user_states: each person's whole Summit data as one JSON document.\n--   2. Row Level Security, so a signed-in person can only ever see and change their OWN row.\n--      Postgres enforces this, not the app.\n--   3. Three small functions the app calls to sync safely:\n--        summit_version()  -> the version of the stored copy (tiny request, used for polling)\n--        summit_pull()     -> the stored copy\n--        summit_push(doc)  -> stores a copy unless a newer one is already there (then it hands that one\n--                             back, so the app can merge instead of overwriting)\n--\n-- Also do this once, in the dashboard: Authentication -> Providers -> Email -> turn OFF \"Confirm email\".\n-- (Otherwise creating an account waits for a confirmation e-mail link, which is awkward on a phone.)\n-- Deleting your login itself is done in Authentication -> Users.\n\ncreate table if not exists public.user_states (\n  user_id uuid primary key references auth.users(id) on delete cascade,\n  state_json jsonb not null,\n  updated_at timestamptz not null default now()\n);\n\nalter table public.user_states enable row level security;\n\n-- (explicit, so it works whatever the project's default privileges are)\nrevoke all on table public.user_states from anon;\ngrant select, insert, update, delete on table public.user_states to authenticated;\n\ndrop policy if exists \"Users can read their own state\" on public.user_states;\ncreate policy \"Users can read their own state\"\n  on public.user_states for select\n  using (auth.uid() = user_id);\n\ndrop policy if exists \"Users can insert their own state\" on public.user_states;\ncreate policy \"Users can insert their own state\"\n  on public.user_states for insert\n  with check (auth.uid() = user_id);\n\ndrop policy if exists \"Users can update their own state\" on public.user_states;\ncreate policy \"Users can update their own state\"\n  on public.user_states for update\n  using (auth.uid() = user_id)\n  with check (auth.uid() = user_id);\n\ndrop policy if exists \"Users can delete their own state\" on public.user_states;\ncreate policy \"Users can delete their own state\"\n  on public.user_states for delete\n  using (auth.uid() = user_id);\n\ncreate or replace function public.touch_updated_at()\nreturns trigger as $$\nbegin\n  new.updated_at = now();\n  return new;\nend;\n$$ language plpgsql;\n\ndrop trigger if exists set_updated_at on public.user_states;\ncreate trigger set_updated_at\n  before update on public.user_states\n  for each row execute function public.touch_updated_at();\n\n-- version of the stored copy (null when there is none yet)\ncreate or replace function public.summit_version()\nreturns bigint\nlanguage sql stable security invoker set search_path = public\nas $$\n  select (state_json->>'updatedAt')::bigint from public.user_states where user_id = auth.uid();\n$$;\n\n-- the stored copy (null when there is none yet)\ncreate or replace function public.summit_pull()\nreturns jsonb\nlanguage sql stable security invoker set search_path = public\nas $$\n  select state_json from public.user_states where user_id = auth.uid();\n$$;\n\n-- store a copy unless a newer one is already there\ncreate or replace function public.summit_push(new_state jsonb)\nreturns jsonb\nlanguage plpgsql security invoker set search_path = public\nas $$\ndeclare\n  cur jsonb;\n  cur_v bigint;\n  new_v bigint;\nbegin\n  if auth.uid() is null then\n    raise exception 'not authenticated' using errcode = '28000';\n  end if;\n  new_v := coalesce((new_state->>'updatedAt')::bigint, 0);\n  select state_json into cur from public.user_states where user_id = auth.uid() for update;\n  if not found then\n    insert into public.user_states (user_id, state_json) values (auth.uid(), new_state);\n    return jsonb_build_object('applied', true);\n  end if;\n  cur_v := coalesce((cur->>'updatedAt')::bigint, 0);\n  if new_v >= cur_v then\n    update public.user_states set state_json = new_state where user_id = auth.uid();\n    return jsonb_build_object('applied', true);\n  end if;\n  return jsonb_build_object('applied', false, 'current', cur);\nend;\n$$;\n\nrevoke all on function public.summit_version() from public, anon;\nrevoke all on function public.summit_pull() from public, anon;\nrevoke all on function public.summit_push(jsonb) from public, anon;\ngrant execute on function public.summit_version() to authenticated;\ngrant execute on function public.summit_pull() to authenticated;\ngrant execute on function public.summit_push(jsonb) to authenticated;\n\nnotify pgrst, 'reload schema';\n";
+function cloudConfig(){
+  try{ const c = JSON.parse(lsGet(CLOUD_CFG_KEY) || "null"); if(c && c.url && c.key) return c; }catch(e){}
+  return (SUPABASE_URL !== "YOUR_SUPABASE_PROJECT_URL" && SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY") ? { url: SUPABASE_URL, key: SUPABASE_ANON_KEY } : null;
+}
+function cloudHost(){ try{ return new URL(cloudConfig().url).host; }catch(e){ return ""; } }
+function checkCloudInput(urlRaw, keyRaw){
+  let u;
+  try{ u = new URL(String(urlRaw || "").trim()); }catch(e){ return { error: "That doesn't look like a project URL. It should look like https://abcdxyz.supabase.co" }; }
+  const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  if(!(u.protocol === "https:" || (u.protocol === "http:" && local)) || !u.hostname.includes(".") && !local) return { error: "The project URL must start with https:// and look like https://abcdxyz.supabase.co" };
+  const key = String(keyRaw || "").trim();
+  if(key.length < 20 || /\s/.test(key)) return { error: "Paste the whole anon public key (one long line, no spaces)." };
+  if(/^sb_secret_/.test(key)) return { error: "That is a SECRET key. Never paste it here — use the anon public key (or the publishable key)." };
+  const parts = key.split(".");
+  if(parts.length === 3){
+    try{
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+      if(payload && payload.role === "service_role") return { error: "That is the SECRET service key. Never paste it here — use the anon public key." };
+    }catch(e){ return { error: "That key looks damaged. Copy the anon public key again." }; }
   }
+  return { url: u.origin, key };
 }
 
-async function cloudLoadOrCreateState(){
-  const { data, error } = await supa.from("user_states").select("state_json, updated_at").eq("user_id", currentUser.id).maybeSingle();
-  if(error){ console.warn("Cloud load failed:", error.message); return; }
-  if(data && data.state_json){
-    // merge: whichever is newer wins, same last-write-wins rule as LAN sync
-    const remoteUpdatedAt = new Date(data.updated_at).getTime();
-    if(remoteUpdatedAt > state.updatedAt){
-      state = normalizeState(data.state_json);
-      save_noPush();
-      renderAll();
-    } else {
-      cloudPush(); // local is newer or equal — push it up
-    }
-  } else {
-    // first time this account has signed in — seed their row with current local state
-    cloudPush();
-  }
+// the Supabase calls, in the shape the engine expects
+function cloudNet(){
+  const classify = err => {
+    const msg = String((err && err.message) || ""), code = err && (err.code || err.status);
+    if(/Failed to fetch|NetworkError|Load failed|network|fetch/i.test(msg) && !/Could not find/i.test(msg)) return { st: "offline" };
+    if(code === "PGRST202" || code === "42883" || code === 404 || /Could not find the function|schema cache|does not exist/i.test(msg)) return { st: "setup" };
+    if(code === 401 || code === 403 || code === "PGRST301" || /JWT|not authenticated|expired|Invalid API key/i.test(msg)) return { st: "auth" };
+    return { st: "offline" };
+  };
+  return {
+    async version(){ try{ const { data, error } = await supa.rpc("summit_version"); if(error) return classify(error); return { st: "ok", updatedAt: Number(data) || 0 }; }catch(e){ return { st: "offline" }; } },
+    async get(){ try{ const { data, error } = await supa.rpc("summit_pull"); if(error) return classify(error); return { st: "ok", data: data || null }; }catch(e){ return { st: "offline" }; } },
+    async put(body){ try{ const { data, error } = await supa.rpc("summit_push", { new_state: JSON.parse(body) }); if(error) return classify(error); return { st: "ok", applied: !(data && data.applied === false), current: data && data.current }; }catch(e){ return { st: "offline" }; } }
+  };
 }
-function scheduleCloudPush(){
-  if(!currentUser || !supa) return;
-  if(cloudPushTimer) clearTimeout(cloudPushTimer);
-  cloudPushTimer = setTimeout(cloudPush, 900);
+function startCloudEngine(){
+  if(cloudEngine || !supa || !currentUser) return;
+  cloudEngine = createSyncEngine({
+    keys: SYNC_KEYS.cloud, net: cloudNet(), label: "your cloud account", pollMs: 15000, firstContact: "merge",
+    status: st => { cloudState = st; syncStatusUpdate(st, "your account"); cloudStatusUpdate(); }
+  });
+  cloudEngine.syncNow();
 }
-async function cloudPush(){
-  if(!currentUser || !supa) return;
-  try{
-    await supa.from("user_states").upsert({
-      user_id: currentUser.id,
-      state_json: state,
-      updated_at: new Date(state.updatedAt).toISOString()
-    }, { onConflict: "user_id" });
-  }catch(e){ console.warn("Cloud push failed:", e.message); }
-}
-async function cloudPull(){
-  if(!currentUser || !supa) return;
-  try{
-    const { data } = await supa.from("user_states").select("state_json, updated_at").eq("user_id", currentUser.id).maybeSingle();
-    if(data && data.state_json){
-      const remoteUpdatedAt = new Date(data.updated_at).getTime();
-      if(remoteUpdatedAt > state.updatedAt){
-        state = normalizeState(data.state_json);
-        save_noPush();
-        renderAll();
-      }
-    }
-  }catch(e){ /* offline — fine, local keeps working */ }
+function stopCloudEngine(){
+  if(cloudEngine){ cloudEngine.reset(); cloudEngine = null; }
+  cloudState = "idle";
+  if(syncDisabled) syncStatusUpdate("local"); else lanEngine.syncNow();
 }
 
 async function cloudSignUp(email, password){
+  if(!supa) return { error: "Cloud isn't connected yet." };
   const { data, error } = await supa.auth.signUp({ email, password });
   if(error) return { error: error.message };
-  return { data };
+  return { data, needsConfirm: !(data && data.session) };
 }
 async function cloudSignIn(email, password){
+  if(!supa) return { error: "Cloud isn't connected yet." };
   const { data, error } = await supa.auth.signInWithPassword({ email, password });
   if(error) return { error: error.message };
   return { data };
 }
-async function cloudSignInGoogle(){
-  const { error } = await supa.auth.signInWithOAuth({ provider: "google" });
-  if(error) alert("Google sign-in error: " + error.message);
-}
-async function cloudResetPassword(email){
-  const { error } = await supa.auth.resetPasswordForEmail(email);
-  return error ? { error: error.message } : { ok: true };
-}
 async function cloudSignOut(){
-  await supa.auth.signOut();
-  currentUser = null;
+  try{ if(supa) await supa.auth.signOut(); }catch(e){}
+  currentUser = null; stopCloudEngine(); closeAuthGate(); cloudStatusUpdate();
+}
+async function cloudDisconnect(){
+  await cloudSignOut();
+  lsSet(CLOUD_CFG_KEY, null); supa = null;
   cloudStatusUpdate();
-  closeAuthGate();
 }
 async function cloudDeleteMyData(){
-  if(!currentUser) return;
-  if(!confirm("This deletes your cloud data permanently. Your local device data stays untouched. Continue?")) return;
-  await supa.from("user_states").delete().eq("user_id", currentUser.id);
-  alert("Cloud data deleted. Note: this removes your saved data but not your login itself — for full account deletion, see the note in summit-schema.sql about the optional Edge Function.");
+  if(!currentUser || !supa) return;
+  if(!confirm("Delete your cloud copy? Your data on this device stays untouched, and Summit signs out of the cloud. (This removes your saved data, not the login itself.)")) return;
+  const { error } = await supa.from("user_states").delete().eq("user_id", currentUser.id);
+  if(error){ setCloudMsg("Could not delete: " + error.message); return; }
+  await cloudSignOut();
+  setCloudMsg("Your cloud copy was deleted.");
 }
 
 function showAuthGate(blocking){
   const overlay = document.getElementById("auth-gate-overlay");
   if(!overlay) return;
   overlay.dataset.blocking = blocking ? "1" : "0";
-  overlay.querySelector(".auth-skip").style.display = blocking ? "block" : "none";
+  overlay.querySelector(".auth-skip").style.display = "block";
   overlay.style.display = "flex";
 }
 function closeAuthGate(){
   const overlay = document.getElementById("auth-gate-overlay");
   if(overlay) overlay.style.display = "none";
 }
+function setCloudMsg(t){ const el = document.getElementById("cloud-msg"); if(el) el.textContent = t || ""; }
 
 function initCloudAuth(){
-  if(!CLOUD_CONFIGURED){ cloudStatusUpdate(); return; }
+  const cfg = cloudConfig();
+  if(!cfg){ cloudStatusUpdate(); return; }
+  if(supa){ cloudStatusUpdate(); return; }
   loadScript(SUPABASE_SRC).then(() => {
-    supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    supa = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
     startCloudAuth();
-  }).catch(() => cloudStatusUpdate());
+  }).catch(() => { cloudState = "lib"; cloudStatusUpdate(); });
 }
 function startCloudAuth(){
   supa.auth.getSession().then(({ data }) => {
-    if(data.session){
-      currentUser = data.session.user;
-      cloudStatusUpdate();
-      cloudLoadOrCreateState();
-    } else {
-      cloudStatusUpdate();
-      // fresh device with no local data at all + cloud configured → this is
-      // the "someone opened my shareable link" case. Offer an account,
-      // but let them skip straight into local-only use if they'd rather.
-      const hasLocalData = !!localStorage.getItem(STORAGE_KEY);
-      if(!hasLocalData) showAuthGate(true);
-    }
+    if(data && data.session){ currentUser = data.session.user; startCloudEngine(); }
+    cloudStatusUpdate();
   });
   supa.auth.onAuthStateChange((event, session) => {
-    if(event === "SIGNED_IN" && session){
+    // (don't call Supabase from inside this callback: hand off to the next tick)
+    if(session && session.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")){
       currentUser = session.user;
-      cloudStatusUpdate();
-      closeAuthGate();
-      cloudLoadOrCreateState();
-    } else if(event === "SIGNED_OUT"){
+      setTimeout(() => { startCloudEngine(); closeAuthGate(); setCloudMsg(""); cloudStatusUpdate(); }, 0);
+    }else if(event === "SIGNED_OUT"){
       currentUser = null;
-      cloudStatusUpdate();
+      setTimeout(() => { stopCloudEngine(); cloudStatusUpdate(); }, 0);
     }
   });
-  setInterval(() => { if(!document.hidden) cloudPull(); }, 5000);
 }
+
+// ---- Settings → Cloud sync ----
+function cloudStatusUpdate(){
+  const setup = document.getElementById("cloud-setup"), acct = document.getElementById("cloud-account");
+  if(!setup || !acct) return;
+  const cfg = cloudConfig(), summary = document.getElementById("cloud-summary");
+  setup.hidden = !!cfg; acct.hidden = !cfg;
+  if(!cfg){ summary.textContent = "— optional"; return; }
+  const line = document.getElementById("cloud-line"), actions = document.getElementById("cloud-actions");
+  const stText = { online: "Synced", offline: "Offline — your changes are kept and sent when you're back online.", setup: "Setup needed: in Supabase, open SQL Editor and run the setup SQL (tap “Copy setup SQL” below).", auth: "Your session expired — sign in again.", lib: "Couldn't load the cloud library — check your connection.", idle: "Connecting…" };
+  const btn = (id, label, fn) => `<button class="iconbtn" id="${id}" type="button">${label}</button>`;
+  let html;
+  if(currentUser){
+    summary.textContent = "— " + (cloudState === "online" ? "synced" : cloudState === "idle" ? "connecting" : "needs attention") + " · " + currentUser.email;
+    line.textContent = currentUser.email + " · " + cloudHost() + " — " + (stText[cloudState] || stText.idle);
+    html = btn("cloud-syncnow-btn", "Sync now") + btn("cloud-signout-btn", "Sign out") + btn("cloud-sql-btn2", "Copy setup SQL") + btn("cloud-delete-btn", "Delete cloud copy") + btn("cloud-disconnect-btn", "Disconnect");
+  }else{
+    summary.textContent = "— connected, not signed in";
+    line.textContent = "Connected to " + cloudHost() + ". Sign in or create an account to start syncing." + (cloudState === "lib" ? " " + stText.lib : "");
+    html = btn("cloud-signin-btn", "Sign in / Create account") + btn("cloud-sql-btn2", "Copy setup SQL") + btn("cloud-disconnect-btn", "Disconnect");
+  }
+  actions.innerHTML = html;
+  const on = (id, fn) => { const el = document.getElementById(id); if(el) el.addEventListener("click", fn); };
+  on("cloud-signin-btn", () => showAuthGate(false));
+  on("cloud-signout-btn", cloudSignOut);
+  on("cloud-disconnect-btn", () => { if(confirm("Disconnect this device from the cloud? Your data on this device stays.")) cloudDisconnect(); });
+  on("cloud-delete-btn", cloudDeleteMyData);
+  on("cloud-syncnow-btn", () => { if(cloudEngine){ cloudEngine.syncNow(true); toast("Syncing…"); } });
+  on("cloud-sql-btn2", copySetupSql);
+}
+function copySetupSql(){
+  const box = document.getElementById("cloud-sql-box");
+  const showBox = () => { box.value = SCHEMA_SQL; box.hidden = false; box.focus(); box.select(); setCloudMsg("Select all and copy, then paste it in Supabase → SQL Editor → Run."); };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(SCHEMA_SQL).then(() => { toast("Setup SQL copied"); setCloudMsg("Now paste it in Supabase → SQL Editor → New query → Run."); }, showBox); return; }
+  }catch(e){}
+  showBox();
+}
+document.getElementById("cloud-connect-btn")?.addEventListener("click", () => {
+  const r = checkCloudInput(document.getElementById("cloud-url").value, document.getElementById("cloud-key").value);
+  if(r.error){ setCloudMsg(r.error); return; }
+  lsSet(CLOUD_CFG_KEY, JSON.stringify({ url: r.url, key: r.key }));
+  document.getElementById("cloud-key").value = "";
+  setCloudMsg("Connected. Now run the setup SQL once in Supabase, then sign in below.");
+  initCloudAuth(); cloudStatusUpdate();
+});
+document.getElementById("cloud-sql-btn")?.addEventListener("click", copySetupSql);
 
 // ---- Auth gate UI wiring ----
 document.getElementById("auth-tab-signin")?.addEventListener("click", () => setAuthTab("signin"));
@@ -2066,16 +2173,8 @@ document.getElementById("auth-submit-btn")?.addEventListener("click", async () =
   msg.textContent = "Working…";
   const result = mode === "signin" ? await cloudSignIn(email, password) : await cloudSignUp(email, password);
   if(result.error){ msg.textContent = result.error; return; }
-  if(mode === "signup"){ msg.textContent = "Check your email to confirm your account, then log in."; setAuthTab("signin"); return; }
+  if(mode === "signup" && result.needsConfirm){ msg.textContent = "Check your email to confirm your account, then log in. (Or turn off “Confirm email” in your Supabase project: Authentication → Providers → Email.)"; setAuthTab("signin"); return; }
   msg.textContent = "";
-});
-document.getElementById("auth-google-btn")?.addEventListener("click", cloudSignInGoogle);
-document.getElementById("auth-forgot-link")?.addEventListener("click", async (e) => {
-  e.preventDefault();
-  const email = document.getElementById("auth-email").value.trim();
-  if(!email){ document.getElementById("auth-message").textContent = "Enter your email above first."; return; }
-  const result = await cloudResetPassword(email);
-  document.getElementById("auth-message").textContent = result.error || "Password reset email sent.";
 });
 document.querySelector(".auth-skip")?.addEventListener("click", closeAuthGate);
 
@@ -2205,7 +2304,10 @@ document.getElementById("importFile").addEventListener("change", e => {
   reader.onload = () => {
     try{
       state = normalizeState(JSON.parse(reader.result));
-      lsSet(SYNC_BASE_KEY, null); lsSet(SYNC_SNAP_KEY, null);          // a restore replaces everything: it must win over what the Mac holds, not be merged with it
+      const lanUsed = lanEngine.base() > 0;
+      Object.values(SYNC_KEYS).forEach(K => { lsSet(K.base, null); lsSet(K.snap, null); });   // a restore replaces everything: it must win over what the Mac or the cloud holds, not be merged with it
+      if(lanUsed) lanEngine.replaceRemote();
+      if(cloudEngine) cloudEngine.replaceRemote();
       save(); renderAll();
     }
     catch(err){ alert("That file couldn't be read as valid data."); }
@@ -5081,8 +5183,29 @@ renderAll();
 appReady = true;
 syncPull();
 initCloudAuth();
+// Installed on the Home Screen, the app can stay alive in the background for days and would keep running an old
+// version. So every time it comes back to the front it asks for a new version; when one arrives it reloads itself
+// (right away if nothing is being typed, otherwise at the next return) after sending pending changes.
 if("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")){
-  navigator.serviceWorker.register("sw.js").catch(() => { /* e.g. private browsing — the app still works, just not offline */ });
+  let hadController = !!navigator.serviceWorker.controller, updateReady = false, swReg = null;
+  const typingNow = () => /^(INPUT|TEXTAREA|SELECT)$/.test(((document.activeElement || {}).tagName) || "");
+  const reloadForUpdate = () => {
+    let last = 0; try{ last = Number(sessionStorage.getItem("summit-reloaded-at")) || 0; }catch(e){}
+    if(Date.now() - last < 60000) return;                          // never loop
+    try{ sessionStorage.setItem("summit-reloaded-at", String(Date.now())); }catch(e){}
+    try{ flushSyncPush(); }catch(e){}
+    setTimeout(() => location.reload(), 400);
+  };
+  const applyUpdate = () => { if(updateReady && !document.hidden && !typingNow()) reloadForUpdate(); };
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if(!hadController){ hadController = true; return; }            // first install: nothing old to replace
+    updateReady = true; applyUpdate();
+  });
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    swReg = reg;
+    document.addEventListener("visibilitychange", () => { if(!document.hidden){ applyUpdate(); try{ swReg.update().catch(() => {}); }catch(e){} } });
+  }).catch(() => { /* e.g. private browsing — the app still works, just not offline */ });
+  document.addEventListener("focusout", () => setTimeout(applyUpdate, 300));   // a pending update goes in once typing stops
 }
 document.addEventListener("visibilitychange", () => { if(!document.hidden) renderAll(); });   // e.g. the day changed while the app was in the background
 
