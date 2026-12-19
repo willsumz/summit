@@ -1976,7 +1976,7 @@ function save_noPush(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
 }
 setInterval(syncPull, 5000);
-document.addEventListener("visibilitychange", () => { if(document.hidden) flushSyncPush(); else syncNow(); });
+document.addEventListener("visibilitychange", () => { if(document.hidden) flushSyncPush(); else activeEngine().syncNow(true); });   // coming back to the app is a natural moment to retry, even after a pause
 window.addEventListener("pagehide", flushSyncPush);
 
 const syncDirty = () => lanEngine.dirty();
@@ -2101,6 +2101,8 @@ function startCloudAuth(){
     if(session && session.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")){
       currentUser = session.user;
       setTimeout(() => { startCloudEngine(); closeAuthGate(); setCloudMsg(""); cloudStatusUpdate(); }, 0);
+    }else if(event === "TOKEN_REFRESHED"){
+      setTimeout(() => { if(cloudEngine) cloudEngine.syncNow(true); }, 0);          // a fresh login token: retry right away
     }else if(event === "SIGNED_OUT"){
       currentUser = null;
       setTimeout(() => { stopCloudEngine(); cloudStatusUpdate(); }, 0);

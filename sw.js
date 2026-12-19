@@ -1,7 +1,7 @@
 // Summit service worker — makes the app open instantly and work offline once it has been loaded.
 // Network-first: you always get the newest version when online; the cache is only the safety net.
-// 1797650913 is replaced when the app is packaged/started, so every new version starts a fresh cache.
-const CACHE = "summit-v1797650913";
+// 1797651423 is replaced when the app is packaged/started, so every new version starts a fresh cache.
+const CACHE = "summit-v1797651423";
 const SHELL = ["./", "manifest.json", "icons/icon-192.png", "icons/icon-180.png", "vendor/chart.umd.js", "vendor/confetti.browser.js"];
 
 self.addEventListener("install", e => {
