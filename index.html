@@ -302,7 +302,7 @@ input:focus,select:focus,textarea:focus{ outline:none; border-color:var(--violet
 .rowline:last-child{ border-bottom:none; }
 .rowline .main{ flex:1; min-width:0; }
 
-/* circular checkbox — used for tasks, habits, reminders */
+/* circular checkbox — used for tasks and habits */
 .check{
   width:26px; height:26px; border-radius:50%; border:2px solid var(--border); flex-shrink:0;
   display:flex; align-items:center; justify-content:center; background:transparent;
@@ -577,10 +577,10 @@ td .btn.small{ min-height:30px; padding:0 9px; font-size:12px; }
 .fab.away{ transform:translateY(90px) scale(.9); opacity:0; pointer-events:none; }
 body[data-view="settings"] .fab{ display:none; }
 /* real switches (the browser's default is a square checkbox) */
-.switch-row input[type=checkbox], .rem-row input[type=checkbox]{ -webkit-appearance:none; appearance:none; width:50px; height:30px; min-height:0; border-radius:15px; background:var(--panel-3); border:1px solid var(--border); position:relative; flex-shrink:0; cursor:pointer; transition:background .2s, border-color .2s; }
-.switch-row input[type=checkbox]::after, .rem-row input[type=checkbox]::after{ content:""; position:absolute; top:2px; left:2px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.35); transition:transform .2s var(--ease); }
-.switch-row input[type=checkbox]:checked, .rem-row input[type=checkbox]:checked{ background:var(--violet); border-color:var(--violet); }
-.switch-row input[type=checkbox]:checked::after, .rem-row input[type=checkbox]:checked::after{ transform:translateX(20px); }
+.switch-row input[type=checkbox]{ -webkit-appearance:none; appearance:none; width:50px; height:30px; min-height:0; border-radius:15px; background:var(--panel-3); border:1px solid var(--border); position:relative; flex-shrink:0; cursor:pointer; transition:background .2s, border-color .2s; }
+.switch-row input[type=checkbox]::after{ content:""; position:absolute; top:2px; left:2px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.35); transition:transform .2s var(--ease); }
+.switch-row input[type=checkbox]:checked{ background:var(--violet); border-color:var(--violet); }
+.switch-row input[type=checkbox]:checked::after{ transform:translateX(20px); }
 .rail-add{ display:none; }
 .qa-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:12px; }
 .qa-tile{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:14px; min-height:96px; border-radius:16px; background:var(--panel-2); border:1px solid var(--border-soft); text-align:left; transition:transform .1s, border-color .15s; }
@@ -700,7 +700,6 @@ body[data-view="settings"] .fab{ display:none; }
 }
 
 /* ---------- simplification pass ---------- */
-.rem-row input[type=time]{ width:auto; flex:0 0 auto; min-height:38px; padding:0 8px; font-size:14px; }
 .home-set-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 2px; }
 details.card > summary{ cursor:pointer; font-weight:700; font-size:17px; }
 details.card > summary .muted-sm{ font-weight:500; font-size:13px; }
@@ -1359,7 +1358,7 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
     <!-- SETTINGS -->
     <div class="view" id="view-settings">
       <h1 class="pt">Settings</h1>
-      <div class="ps">Everything about how Summit looks, reminds and stores your data.</div>
+      <div class="ps">Everything about how Summit looks and stores your data.</div>
 
       <section class="card">
         <div class="card-head"><h2>Profile</h2></div>
@@ -1395,12 +1394,6 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
         </form>
       </section>
 
-      <section class="card">
-        <div class="card-head"><h2>Reminders</h2><button class="iconbtn" id="notif-permission-btn">Enable notifications</button></div>
-        <div class="muted-sm" style="margin-bottom:8px;">They fire while Summit is open — iOS doesn't allow true background alerts for web apps.</div>
-        <div id="reminders-list"></div>
-      </section>
-
       <details class="card" id="foodvals-card">
         <summary>Food values <span class="muted-sm">— estimates vs. your label numbers</span></summary>
         <p class="muted-sm" style="margin:10px 0;">Built-in foods use generic reference values, so they are <b>estimates</b>. Enter the numbers from your product's label to replace an estimate with exact values.</p>
@@ -1419,7 +1412,7 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
           <button class="iconbtn" id="importBtn">Restore</button>
           <input type="file" id="importFile" accept=".json" style="display:none;">
         </div>
-        <div class="muted-sm" style="margin-top:12px;">Your data lives on this device. With the Mac app running, devices on the same WiFi stay in sync.</div>
+        <div class="muted-sm" style="margin-top:12px;" id="backup-status"></div>
       </section>
 
       <section class="card">
@@ -1499,14 +1492,6 @@ const DEFAULT_STATE = {
   exerciseLibrary: JSON.parse(JSON.stringify(DEFAULT_EXERCISE_LIBRARY)),
   water: [], favoriteMeals: [], nutritionTargets: { protein: 180, carbs: 400, fat: 90, fiber: 30, water: 3000 },
   updatedAt: 0,
-  reminders: [
-    { id: "workout", label: "Workout reminder", time: "17:00", enabled: false, lastFired: null },
-    { id: "meal", label: "Meal reminder", time: "12:30", enabled: false, lastFired: null },
-    { id: "water", label: "Water reminder", time: "15:00", enabled: false, lastFired: null },
-    { id: "sleep", label: "Sleep reminder", time: "22:30", enabled: false, lastFired: null },
-    { id: "weight", label: "Weight check reminder", time: "08:00", enabled: false, lastFired: null },
-    { id: "review", label: "Daily review reminder", time: "21:00", enabled: false, lastFired: null }
-  ],
   journal: [],
   tasks: [], projects: [], habits: [],
   profile: { name: "", goalWeight: "" },
@@ -1522,6 +1507,7 @@ const DEFAULT_COLLAPSED = ["ov-level", "ov-streaks", "ov-heatmap", "ov-badges", 
 function normalizeState(obj){
   const st = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), obj);
   delete st.coachHistory;
+  delete st.reminders;   // removed feature: reminders only fired while the app was open
   delete st.lastInsightDate;
   // data coming from older versions / other devices may lack the newer fields
   ["tasks", "projects", "habits", "journal", "goals", "workoutTemplates"].forEach(k => { if(!Array.isArray(st[k])) st[k] = []; });
@@ -1570,13 +1556,15 @@ async function downloadBackup(silent){
   if(!silent && IS_IOS && navigator.share && navigator.canShare){
     try{
       const file = new File([json], name, { type: "application/json" });
-      if(navigator.canShare({ files: [file] })){ await navigator.share({ files: [file], title: "Summit backup" }); return; }
+      if(navigator.canShare({ files: [file] })){ await navigator.share({ files: [file], title: "Summit backup" }); markBackedUp(); toast("Backup saved"); return; }
     }catch(e){ if(e && e.name === "AbortError") return; }
   }
   const blob = new Blob([json], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = name; a.click();
   URL.revokeObjectURL(url);
+  markBackedUp();
+  if(!silent) toast("Backup downloaded");
 }
 
 // ==================== CORE: theme, haptics, toast, sheet, lazy libraries ====================
@@ -1736,6 +1724,39 @@ function lsSet(k, v){ try{ if(v == null) localStorage.removeItem(k); else localS
 function lsSetSnap(text){ if(text.length > 1500000){ lsSet(SYNC_SNAP_KEY, null); return; } try{ localStorage.setItem(SYNC_SNAP_KEY, text); }catch(e){ lsSet(SYNC_SNAP_KEY, null); } }   // too big for storage → no snapshot, merges fall back to "server wins"
 function readSnap(){ try{ const t = lsGet(SYNC_SNAP_KEY); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
 const syncBase = () => Number(lsGet(SYNC_BASE_KEY)) || 0;
+
+// ---- backup safety net ----
+// On an iPhone the data lives only in the app's own storage, and there is no silent auto-backup there.
+// So Summit keeps a note of the last backup (this device only: not part of the synced/exported data)
+// and, after a week without one, adds a one-tap reminder on Home. Skipped when the data is already
+// kept somewhere else (signed in to the cloud, or synced with the Mac).
+const LAST_BACKUP_KEY = "summit-last-backup", FIRST_USE_KEY = "summit-first-use";
+if(!lsGet(FIRST_USE_KEY)) lsSet(FIRST_USE_KEY, Date.now());
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}   // ask the browser not to evict the data
+const daysSince = ts => Math.floor((Date.now() - Number(ts)) / 86400000);
+function hasUserData(){ return ["lifts", "food", "tasks", "habits", "journal", "bodyweights", "goals"].some(k => Array.isArray(state[k]) && state[k].length); }
+function backupDue(){
+  if(currentUser || syncBase() > 0 || !hasUserData()) return null;
+  const last = Number(lsGet(LAST_BACKUP_KEY)) || 0;
+  const days = daysSince(last || Number(lsGet(FIRST_USE_KEY)) || Date.now());
+  return days >= 7 ? { never: !last, days } : null;
+}
+function backupAgoText(){
+  const last = Number(lsGet(LAST_BACKUP_KEY)) || 0;
+  if(!last) return "none yet";
+  const d = daysSince(last);
+  return d <= 0 ? "today" : d === 1 ? "yesterday" : d + " days ago";
+}
+function markBackedUp(){
+  lsSet(LAST_BACKUP_KEY, Date.now());
+  try{ const el = document.getElementById("backup-status"); if(el) el.textContent = backupStatusText(); }catch(e){}
+  try{ if(typeof renderHome === "function" && document.getElementById("home-attention")) renderHome(); }catch(e){}
+}
+function backupStatusText(){
+  if(currentUser) return "Signed in — your data is also kept in your cloud account. Last file backup: " + backupAgoText() + ".";
+  if(syncBase() > 0) return "Synced with the Mac app, which keeps a daily copy. Last file backup: " + backupAgoText() + ".";
+  return "Your data lives on this device only. Last backup: " + backupAgoText() + ". Save a copy now and then (Files or iCloud Drive).";
+}
 const syncDirty = () => lsGet(SYNC_DIRTY_KEY) === "1";
 let syncBusy = false, syncQueued = false;
 
@@ -2058,65 +2079,6 @@ document.getElementById("auth-forgot-link")?.addEventListener("click", async (e)
 });
 document.querySelector(".auth-skip")?.addEventListener("click", closeAuthGate);
 
-// ==================== LOCAL REMINDERS ====================
-// Foreground-only reminders using the Notification API. iOS Safari/PWAs
-// do not support background push without a hosted push service, so these
-// only fire while Summit is open in a tab or window — stated plainly in
-// the UI rather than implied to work like a native push notification.
-document.getElementById("notif-permission-btn").addEventListener("click", () => {
-  if(!("Notification" in window)){ alert("This browser doesn't support notifications."); return; }
-  Notification.requestPermission().then(renderNotifPermissionState);
-});
-function renderNotifPermissionState(){
-  const btn = document.getElementById("notif-permission-btn");
-  if(!("Notification" in window)){ btn.textContent = "Not supported here"; btn.disabled = true; return; }
-  if(Notification.permission === "granted"){ btn.textContent = "Notifications enabled"; btn.classList.add("on"); }
-  else if(Notification.permission === "denied"){ btn.textContent = "Blocked — check browser settings"; }
-  else{ btn.textContent = "Enable notifications"; }
-}
-function renderReminders(){
-  const wrap = document.getElementById("reminders-list");
-  wrap.innerHTML = "";
-  state.reminders.forEach(r => {
-    const row = document.createElement("div");
-    row.className = "rowline rem-row";
-    row.innerHTML = `
-      <div class="main">${escapeHtml(r.label)}</div>
-      <input type="time" value="${r.time}" aria-label="${escapeHtml(r.label)} time">
-      <input type="checkbox" ${r.enabled ? "checked" : ""} aria-label="${escapeHtml(r.label)} on or off">
-    `;
-    row.querySelector("input[type=checkbox]").addEventListener("change", e => { r.enabled = e.target.checked; save(); haptic(); });
-    row.querySelector("input[type=time]").addEventListener("change", e => { r.time = e.target.value; save(); });
-    wrap.appendChild(row);
-  });
-}
-function fireNotification(body){
-  const opts = { body, icon: "icons/icon-192.png" };
-  const fallback = () => { try{ new Notification("Summit", opts); }catch(e){ /* not available here */ } };
-  try{
-    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
-      navigator.serviceWorker.getRegistration().then(reg => { if(reg && reg.showNotification) return reg.showNotification("Summit", opts); fallback(); }).catch(fallback);
-      return;
-    }
-  }catch(e){}
-  fallback();
-}
-function checkReminders(){
-  if(!("Notification" in window) || Notification.permission !== "granted") return;
-  const now = new Date();
-  const hhmm = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
-  const today = todayStr();
-  state.reminders.forEach(r => {
-    if(r.enabled && r.time === hhmm && r.lastFired !== today){
-      fireNotification(r.label);
-      r.lastFired = today;
-      save();
-    }
-  });
-}
-setInterval(checkReminders, 30000);
-renderNotifPermissionState();
-
 const chartRegistry = {};
 function movingAverage(arr, windowSize){
   return arr.map((_, i) => {
@@ -2345,6 +2307,10 @@ function buildDailyPlan(date){
       if(hour >= 20) items.unshift(item); else if(hour >= 17) items.push(item);
     }
   }
+  if(date === todayStr()){
+    const due = backupDue();
+    if(due) items.unshift({ key:"backup", icon:"save", go:{ action:"backup" }, text: due.never ? "Back up your data — no backup yet" : `Back up your data — last one ${due.days} days ago` });
+  }
   const top = items.slice(0, 3);
   const highlightable = ["train", "protein", "water", "sleep", "read"];
   const focus = top.find(p => highlightable.includes(p.key));
@@ -2358,7 +2324,8 @@ const ICON_PATHS = {
   drop: '<path d="M12 3.5s6 6.2 6 10.6a6 6 0 0 1-12 0C6 9.7 12 3.5 12 3.5Z"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
   book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
-  pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>'
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
+  save: '<path d="M12 4v10"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/>'
 };
 function iconSVG(name){ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON_PATHS[name] || "") + '</svg>'; }
 // ---- progress of the user's own plan for the day: habits + today's tasks ----
@@ -2446,6 +2413,7 @@ function renderHome(){
 function goTo(go){
   if(!go) return;
   if(go.action === "weigh"){ switchToView("home"); showWeighForm(); return; }
+  if(go.action === "backup"){ downloadBackup(false); return; }
   switchToView(go.view, go.sub);
 }
 function showWeighForm(){
@@ -4343,7 +4311,8 @@ $("habits-pane").addEventListener("click", e => {
 
 // ==================== SETTINGS ====================
 function renderSettings(){
-  renderBackupToggle(); renderReminders(); renderNotifPermissionState(); cloudStatusUpdate();
+  renderBackupToggle(); cloudStatusUpdate();
+  { const bs = document.getElementById("backup-status"); if(bs) bs.textContent = backupStatusText(); }
   $("set-name").value = state.profile.name || "";
   $("set-goal").value = state.profile.goalWeight || "";
   document.querySelectorAll("#set-theme .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.themePref === getThemePref()));
