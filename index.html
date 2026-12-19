@@ -2215,6 +2215,7 @@ function renderLineChart(canvasId, labels, datasets){
   const firstDraw = !chartRegistry[canvasId];   // draw-in animation only the first time; later refreshes swap instantly
   if(chartRegistry[canvasId]) chartRegistry[canvasId].destroy();
   const tick = cssVar("--muted-2"), grid = cssVar("--grid-line"), legend = cssVar("--muted");
+  try{ Chart.defaults.locale = "en-US"; }catch(e){}   // English everywhere, whatever the phone's language is
   chartRegistry[canvasId] = new Chart(el, {
     type: "line",
     data: { labels, datasets },
@@ -2236,8 +2237,8 @@ function uid(){ return Date.now().toString(36) + Math.random().toString(36).slic
 function dateKey(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
 function todayStr(){ return dateKey(new Date()); }
 function addDays(dateStr, n){ const d = new Date(dateStr + "T00:00:00"); d.setDate(d.getDate() + n); return dateKey(d); }
-function fmtDate(d){ const dt = new Date(d + "T00:00:00"); return dt.toLocaleDateString(undefined, {month:"short", day:"numeric"}); }
-function money(n){ return "$" + Number(n||0).toLocaleString(undefined, {maximumFractionDigits:0}); }
+function fmtDate(d){ const dt = new Date(d + "T00:00:00"); return dt.toLocaleDateString("en-US", {month:"short", day:"numeric"}); }
+function money(n){ return "$" + Number(n||0).toLocaleString("en-US", {maximumFractionDigits:0}); }
 
 // ==================== NAV / RENDER ====================
 // Only the screen that is on display gets rendered (the old version re-rendered every
@@ -2469,7 +2470,7 @@ function renderHome(){
   const hello = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const name = ((state.profile && state.profile.name) || "").trim();
   $("home-greeting").textContent = name ? hello + ", " + name : hello;
-  $("home-date").textContent = now.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" });
+  $("home-date").textContent = now.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" });
 
   const plan = buildDailyPlan(today);
   $("home-quote").textContent = formatQuote(plan.quote);
@@ -2765,9 +2766,9 @@ function renderHomeRings(){
   if(!wrap) return;
   const t = todayTotals(), target = calTargets();
   const rings = [
-    { key:"h-cal", label:"Calories", val:t.cal, goal:target[1], color:"#7C6FE0", display: t.cal.toLocaleString() + " / " + target[1].toLocaleString() },
+    { key:"h-cal", label:"Calories", val:t.cal, goal:target[1], color:"#7C6FE0", display: t.cal.toLocaleString("en-US") + " / " + target[1].toLocaleString("en-US") },
     { key:"h-pro", label:"Protein", val:t.protein, goal:proteinTarget(), color:"#46B87C", display: Math.round(t.protein) + "g / " + proteinTarget() + "g" },
-    { key:"h-stp", label:"Steps", val:t.steps, goal:10000, color:"#8F9AC7", display: t.steps.toLocaleString() + " / 10,000" }
+    { key:"h-stp", label:"Steps", val:t.steps, goal:10000, color:"#8F9AC7", display: t.steps.toLocaleString("en-US") + " / 10,000" }
   ];
   wrap.innerHTML = rings.map(r => `
     <div class="ringcard">
@@ -2889,7 +2890,7 @@ function renderSessionBar(){
     <div class="sitem"><span class="sl">Duration</span><span class="sv">${mm}:${String(ss).padStart(2,"0")}</span></div>
     <div class="sitem"><span class="sl">Exercises</span><span class="sv">${s.exercises.size}</span></div>
     <div class="sitem"><span class="sl">Sets</span><span class="sv">${s.sets}</span></div>
-    <div class="sitem"><span class="sl">Volume</span><span class="sv">${s.volume.toLocaleString()}lbs</span></div>
+    <div class="sitem"><span class="sl">Volume</span><span class="sv">${s.volume.toLocaleString("en-US")}lbs</span></div>
   `;
 }
 
@@ -3148,7 +3149,7 @@ document.getElementById("wl-finish").addEventListener("click", () => {
       <div class="wl-stat"><div class="sl">Duration</div><div class="sv">${mm}:${String(ss).padStart(2,"0")}</div></div>
       <div class="wl-stat"><div class="sl">Exercises</div><div class="sv">${s.exercises.size}</div></div>
       <div class="wl-stat"><div class="sl">Sets</div><div class="sv">${s.sets}</div></div>
-      <div class="wl-stat"><div class="sl">Volume</div><div class="sv">${s.volume.toLocaleString()}lbs</div></div>
+      <div class="wl-stat"><div class="sl">Volume</div><div class="sv">${s.volume.toLocaleString("en-US")}lbs</div></div>
       <div class="wl-stat"><div class="sl">Muscle groups</div><div class="sv" style="font-size:13px;">${muscleGroups}</div></div>
       <div class="wl-stat"><div class="sl">Est. calories</div><div class="sv">${calEstimate}</div></div>
     `;
@@ -3156,12 +3157,14 @@ document.getElementById("wl-finish").addEventListener("click", () => {
   } else {
     wlState = { category: null, exercise: null, setNum: 1, selectedTags: [], session: null };
     wlShow("idle");
+    if(window.summitApplyUpdate) setTimeout(window.summitApplyUpdate, 600);
   }
 });
 document.getElementById("wl-summary-close").addEventListener("click", () => {
   document.getElementById("wl-summary-overlay").style.display = "none";
   wlState = { category: null, exercise: null, setNum: 1, selectedTags: [], session: null };
   wlShow("idle");
+  if(window.summitApplyUpdate) setTimeout(window.summitApplyUpdate, 600);
 });
 
 document.getElementById("bwForm").addEventListener("submit", e => {
@@ -3667,7 +3670,7 @@ function renderNutrition(){
   const waterToday = state.water.filter(w=>w.date===today).reduce((s,w)=>s+w.ml,0);
 
   const rings = [
-    { label:"Calories", val:cal, goal:target[1], color:"#7C6FE0", display: cal.toLocaleString()+" / "+target[1].toLocaleString() },
+    { label:"Calories", val:cal, goal:target[1], color:"#7C6FE0", display: cal.toLocaleString("en-US")+" / "+target[1].toLocaleString("en-US") },
     { label:"Protein", val:protein, goal:proteinTarget(), color:"#46B87C", display: protein.toFixed(0)+"g / " + proteinTarget() + "g" },
     { label:"Carbs", val:carbs, goal:t.carbs, color:"#8F9AC7", display: carbs.toFixed(0)+"g / "+t.carbs+"g" },
     { label:"Fat", val:fat, goal:t.fat, color:"#9678B0", display: fat.toFixed(0)+"g / "+t.fat+"g" },
@@ -3683,7 +3686,7 @@ function renderNutrition(){
       <div class="ringlabel">${r.label}</div>
       <div class="ringval" style="font-size:11.5px;">${r.display}</div>
     </div>`).join("");
-  document.getElementById("nu-target-line").textContent = target[0].toLocaleString() + "–" + target[1].toLocaleString() + " kcal";
+  document.getElementById("nu-target-line").textContent = target[0].toLocaleString("en-US") + "–" + target[1].toLocaleString("en-US") + " kcal";
   document.querySelectorAll("#nu-daytype .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.daytype === state.dayType));
 
   renderPresetArea();
@@ -4130,7 +4133,7 @@ function commitFact(fact, tracker){
       state.cardio.unshift(entry);
       tracker.push({ arr:"cardio", id: entry.id });
     }
-    return `✓ Steps logged: ${fact.value.toLocaleString()}`;
+    return `✓ Steps logged: ${fact.value.toLocaleString("en-US")}`;
   }
   if(fact.type === "water"){
     const entry = { id: uid(), date: today, ml: fact.value };
@@ -4189,7 +4192,7 @@ function dueLabel(due){
   if(due === today) return "Today";
   if(due === addDays(today, 1)) return "Tomorrow";
   if(due === addDays(today, -1)) return "Yesterday";
-  return new Date(due + "T00:00:00").toLocaleDateString(undefined, { weekday:"short", month:"short", day:"numeric" });
+  return new Date(due + "T00:00:00").toLocaleDateString("en-US", { weekday:"short", month:"short", day:"numeric" });
 }
 function taskRowHTML(t){
   const proj = t.projectId ? state.projects.find(p => p.id === t.projectId) : null;
@@ -4551,7 +4554,7 @@ function suggestWins(date){
 }
 function renderJournal(){
   const today = todayStr();
-  document.getElementById("journal-date-label").textContent = new Date().toLocaleDateString(undefined,{weekday:"long", month:"long", day:"numeric"});
+  document.getElementById("journal-date-label").textContent = new Date().toLocaleDateString("en-US",{weekday:"long", month:"long", day:"numeric"});
 
   const entry = getJournalEntry(today);
   const plan = buildDailyPlan(today);
@@ -4638,7 +4641,7 @@ Object.assign(ICON_PATHS, {
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
   star: '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9-4.3-4.1 5.9-.8L12 3.5Z"/>'
 });
-const fmtNum = n => (Math.round(Number(n) * 10) / 10).toLocaleString();
+const fmtNum = n => (Math.round(Number(n) * 10) / 10).toLocaleString("en-US");
 const clamp01 = x => Math.max(0, Math.min(1, x));
 function daysUntil(date){ return Math.round((new Date(date + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 86400000); }
 
@@ -5096,7 +5099,7 @@ function renderWeekActivity(){
   const max = Math.max(1, ...cols.map(c => c.n)), total = cols.reduce((s, c) => s + c.n, 0);
   $("ov-activity-total").textContent = total + " done";
   $("ov-activity").innerHTML = cols.map(c => {
-    const label = new Date(c.d + "T00:00:00").toLocaleDateString(undefined, { weekday: "narrow" });
+    const label = new Date(c.d + "T00:00:00").toLocaleDateString("en-US", { weekday: "narrow" });
     return `<div class="wk-col" title="${c.d}: ${c.n}"><span class="wk-n">${c.n || ""}</span><div class="wk-bar${c.d === today ? " today" : ""}" style="height:${c.n ? Math.max(8, Math.round(c.n / max * 64)) : 3}px"></div><span class="wk-day">${label}</span></div>`;
   }).join("");
 }
@@ -5188,7 +5191,10 @@ initCloudAuth();
 // (right away if nothing is being typed, otherwise at the next return) after sending pending changes.
 if("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")){
   let hadController = !!navigator.serviceWorker.controller, updateReady = false, swReg = null;
-  const typingNow = () => /^(INPUT|TEXTAREA|SELECT)$/.test(((document.activeElement || {}).tagName) || "");
+  const overlayOpen = id => { const el = document.getElementById(id); return !!el && el.style.display === "flex"; };
+  const typingNow = () => /^(INPUT|TEXTAREA|SELECT)$/.test(((document.activeElement || {}).tagName) || "")
+    || overlayOpen("wl-rest-overlay") || overlayOpen("wl-summary-overlay")                                          // resting between sets / reading the summary
+    || !!(wlState && wlState.session && Date.now() - wlState.session.start < 4 * 3600000);                           // a workout is in progress (its timer lives in memory)
   const reloadForUpdate = () => {
     let last = 0; try{ last = Number(sessionStorage.getItem("summit-reloaded-at")) || 0; }catch(e){}
     if(Date.now() - last < 60000) return;                          // never loop
@@ -5206,6 +5212,7 @@ if("serviceWorker" in navigator && (location.protocol === "http:" || location.pr
     document.addEventListener("visibilitychange", () => { if(!document.hidden){ applyUpdate(); try{ swReg.update().catch(() => {}); }catch(e){} } });
   }).catch(() => { /* e.g. private browsing — the app still works, just not offline */ });
   document.addEventListener("focusout", () => setTimeout(applyUpdate, 300));   // a pending update goes in once typing stops
+  window.summitApplyUpdate = applyUpdate;                                       // also tried when a workout ends
 }
 document.addEventListener("visibilitychange", () => { if(!document.hidden) renderAll(); });   // e.g. the day changed while the app was in the background
 
