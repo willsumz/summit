@@ -2306,14 +2306,17 @@ document.getElementById("importFile").addEventListener("change", e => {
   const reader = new FileReader();
   reader.onload = () => {
     try{
-      state = normalizeState(JSON.parse(reader.result));
+      const incoming = normalizeState(JSON.parse(reader.result));
+      if(hasUserData() && !confirm("Replace everything on this device with this backup? What is here now will be overwritten.")){ e.target.value = ""; return; }
+      state = incoming;
       const lanUsed = lanEngine.base() > 0;
       Object.values(SYNC_KEYS).forEach(K => { lsSet(K.base, null); lsSet(K.snap, null); });   // a restore replaces everything: it must win over what the Mac or the cloud holds, not be merged with it
       if(lanUsed) lanEngine.replaceRemote();
       if(cloudEngine) cloudEngine.replaceRemote();
       save(); renderAll();
+      e.target.value = "";                                            // so the same file can be chosen again later
     }
-    catch(err){ alert("That file couldn't be read as valid data."); }
+    catch(err){ alert("That file couldn't be read as valid data."); e.target.value = ""; }
   };
   reader.readAsText(file);
 });
@@ -2411,6 +2414,9 @@ function buildDailyPlan(date){
       const item = { key:"journal", icon:"pencil", go:{ view:"progress", sub:"journal" }, text:"Write tonight's two lines" };
       if(hour >= 20) items.unshift(item); else if(hour >= 17) items.push(item);
     }
+  }
+  if(date === todayStr() && welcomeDue()){
+    items.unshift({ key:"welcome", icon:"save", go:{ action:"welcome" }, text:"Used Summit before? Restore data" });
   }
   if(date === todayStr()){
     const due = backupDue();
@@ -2515,10 +2521,35 @@ function renderHome(){
   $("home-level-line").innerHTML = `<span>Level ${li.level} · ${li.into}/${li.next} XP</span><span>${streak ? "🔥 " + streak + "-day logging streak" : "Log a meal to start a streak"}</span>`;
   popIfNeeded($("view-home"));
 }
+// First launch on a fresh install (typically the iPhone, after using Summit on the Mac): one row that leads to a backup file or the cloud account.
+const WELCOME_KEY = "summit-welcome-done";
+function welcomeDue(){
+  if(hasUserData() || lsGet(WELCOME_KEY) === "1") return false;
+  if(typeof currentUser !== "undefined" && currentUser) return false;
+  if(lsGet(CLOUD_CFG_KEY)) return false;                  // already connecting a cloud project
+  return true;
+}
+function openWelcomeSheet(){
+  openSheet("Bring your data here", `
+    <p class="muted-sm" style="margin:4px 0 12px;">Used Summit on another device? Restore a backup file from it, or sign in to your cloud account. Nothing is lost either way.</p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button class="btn" id="wc-file" type="button">Restore a backup file</button>
+      <button class="btn small" id="wc-cloud" type="button">Use my cloud account</button>
+      <button class="link-btn" id="wc-fresh" type="button">No thanks — start fresh</button>
+    </div>`, body => {
+    body.querySelector("#wc-file").addEventListener("click", () => { closeSheet(); document.getElementById("importFile").click(); });
+    body.querySelector("#wc-cloud").addEventListener("click", () => {
+      closeSheet(); switchToView("settings");
+      const card = document.getElementById("cloud-card"); if(card){ card.open = true; setTimeout(() => card.scrollIntoView({ block: "start", behavior: "smooth" }), 80); }
+    });
+    body.querySelector("#wc-fresh").addEventListener("click", () => { lsSet(WELCOME_KEY, "1"); closeSheet(); renderAll(); });
+  });
+}
 function goTo(go){
   if(!go) return;
   if(go.action === "weigh"){ switchToView("home"); showWeighForm(); return; }
   if(go.action === "backup"){ downloadBackup(false); return; }
+  if(go.action === "welcome"){ openWelcomeSheet(); return; }
   switchToView(go.view, go.sub);
 }
 function showWeighForm(){
