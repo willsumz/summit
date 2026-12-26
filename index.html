@@ -696,7 +696,8 @@ body[data-view="settings"] .fab{ display:none; }
   html[data-theme="light"] body::before{ content:""; position:fixed; top:0; left:0; right:0; height:env(safe-area-inset-top); background:#0B0D14; z-index:1000; }
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+  *,*::before,*::after{ animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+  .enter > *{ animation:none !important; }
 }
 
 /* ---------- simplification pass ---------- */
@@ -729,6 +730,28 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
 .hs-mv button{ width:38px; height:38px; border-radius:10px; background:var(--panel-2); border:1px solid var(--border-soft); color:var(--muted); font-size:16px; font-weight:700; }
 .hs-mv button:disabled{ opacity:.28; cursor:default; }
 .hs-mv button:not(:disabled):active{ background:var(--violet-dim); color:var(--violet); }
+
+/* ---------- motion ---------- */
+@keyframes rise{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
+.enter > *{ animation:rise .34s var(--ease) both; animation-delay:calc(var(--i, 0) * 40ms); }
+@keyframes tabpop{ 0%{ transform:scale(.78); } 55%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
+.navitem.active svg{ animation:tabpop .36s var(--ease); }
+@keyframes reveal{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+[data-collapse].just-opened > :not(.card-head):not(.eyebrow){ animation:reveal .28s var(--ease); }
+.collapsible-head:active{ opacity:.72; }
+.collapsible-head{ transition:opacity .15s; }
+
+/* slim macro bars (Nutrition) */
+.macro-bars{ display:grid; gap:10px; margin:14px 0 6px; }
+.mbar{ display:grid; grid-template-columns:44px 1fr auto; align-items:center; gap:10px; font-size:12px; }
+.mbar-l{ color:var(--muted); }
+.mbar-track{ height:6px; border-radius:99px; background:var(--panel-3); overflow:hidden; }
+.mbar-fill{ height:100%; width:100%; border-radius:99px; transform-origin:left center; transition:transform .6s var(--ease); }
+.mbar-v{ font-variant-numeric:tabular-nums; font-weight:600; font-size:11.5px; min-width:88px; text-align:right; }
+
+/* quiet remove button in the corner of a history entry */
+.has-corner{ position:relative; padding-right:38px; }
+.x-corner{ position:absolute; top:6px; right:2px; }
 
 </style>
 </head>
@@ -787,7 +810,7 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
       <div class="quick-actions">
         <button class="qa" id="qa-meal"><span class="qa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 3v6.2a2.7 2.7 0 0 0 5.4 0V3M8.2 3v18"/><path d="M17.5 21V3c-2.2 1.2-3.4 3.6-3.4 6.4 0 2 1.3 3.4 3.4 3.4"/></svg></span><span>Log meal</span></button>
         <button class="qa" id="qa-workout"><span class="qa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5v9M17.5 7.5v9M3.5 10v4M20.5 10v4M6.5 12h11"/></svg></span><span>Workout</span></button>
-        <button class="qa" id="qa-water"><span class="qa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.2 6 10.6a6 6 0 0 1-12 0C6 9.7 12 3.5 12 3.5Z"/></svg></span><span>+250 ml</span></button>
+        <button class="qa" id="qa-water"><span class="qa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.2 6 10.6a6 6 0 0 1-12 0C6 9.7 12 3.5 12 3.5Z"/></svg></span><span>+700 ml</span></button>
         <button class="qa" id="qa-weight"><span class="qa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.5 9.8a4.6 4.6 0 0 1 7 0"/><path d="m12 9.6 1.7 2.2"/></svg></span><span>Weigh-in</span></button>
       </div>
       <form class="inline-pop" id="home-weigh-form" hidden>
@@ -985,7 +1008,8 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
       <div class="card">
         <div class="card-head"><h2>Today</h2><span class="muted-sm" id="nu-target-line"></span></div>
         <div class="ringrow" id="nu-rings"></div>
-        <div class="chiprow" style="margin-bottom:0;"><button class="chip" id="nu-water-250" type="button">+250 ml water</button><button class="chip" id="nu-water-500" type="button">+500 ml</button></div>
+        <div class="macro-bars" id="nu-macros"></div>
+        <div class="chiprow" style="margin-bottom:0;"><button class="chip" id="nu-water-250" type="button">+250 ml water</button><button class="chip" id="nu-water-500" type="button">+500 ml</button><button class="chip" id="nu-water-700" type="button">+700 ml</button></div>
       </div>
 
       <div class="card">
@@ -1003,7 +1027,7 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
         <div id="nu-logging-panel" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border-soft);"></div>
       </div>
 
-      <div class="card">
+      <div class="card" data-collapse="nu-quick">
         <div class="eyebrow">Quick add — your own numbers</div>
         <form class="ef-grid" id="nu-quick-form" autocomplete="off">
           <div class="field" style="grid-column:1 / -1;"><label>What did you eat?</label><input type="text" id="nu-quick-name" placeholder="e.g. Chicken wrap" maxlength="60" required></div>
@@ -1014,7 +1038,7 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
         <div class="subtext">Saved exactly as you type it. Summit never guesses nutrition values.</div>
       </div>
 
-      <div class="card" id="nu-suggestions-card" hidden>
+      <div class="card" id="nu-suggestions-card" data-collapse="nu-suggest" hidden>
         <div class="eyebrow">Suggestions from your own foods</div>
         <div id="nu-suggestions"></div>
       </div>
@@ -1035,7 +1059,7 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
         <div class="empty" id="nu-history-empty" style="display:none;">Nothing logged in this range.</div>
       </div>
 
-      <div class="card">
+      <div class="card" data-collapse="nu-chart">
         <div class="eyebrow">Calories · previous days</div>
         <div class="chartwrap"><canvas id="chart-nutrition"></canvas></div>
       </div>
@@ -1138,7 +1162,7 @@ h2.sub-title{ position:absolute; width:1px; height:1px; overflow:hidden; clip:re
           <div><div class="journal-section-title">Night</div><div class="journal-section-sub">Today's numbers, pulled automatically.</div></div>
         </div>
 
-        <div class="card journal-card">
+        <div class="card journal-card" data-collapse="jr-auto">
           <div class="eyebrow">Today, automatically</div>
           <div class="wl-statgrid" id="journal-autostats"></div>
         </div>
@@ -1502,7 +1526,7 @@ const DEFAULT_STATE = {
   learning: [], hikes: [], gear: [], finances: [], carGoal: 0, media: [], games: [],
   dayType: "training", unlockedBadges: [], autoBackup: false, changeCount: 0,
   exerciseLibrary: JSON.parse(JSON.stringify(DEFAULT_EXERCISE_LIBRARY)),
-  water: [], favoriteMeals: [], nutritionTargets: { protein: 180, carbs: 400, fat: 90, fiber: 30, water: 3000 },
+  water: [], favoriteMeals: [], nutritionTargets: { protein: 180, carbs: 400, fat: 90, fiber: 30, water: 4000, waterV: 2 },
   updatedAt: 0,
   journal: [],
   tasks: [], projects: [], habits: [],
@@ -1512,7 +1536,9 @@ const DEFAULT_STATE = {
   dashboard: { hidden: [], collapsed: null }   // collapsed: null = "use the defaults below"
 };
 // Cards that start folded so Progress and the Journal open short; tap a title to unfold.
-const DEFAULT_COLLAPSED = ["ov-level", "ov-streaks", "ov-heatmap", "ov-badges", "jr-recent", "tr-history"];
+const DEFAULT_COLLAPSED = ["ov-level", "ov-streaks", "ov-heatmap", "ov-badges", "jr-recent", "tr-history",
+  "home-upcoming", "home-overview", "ov-habits", "ov-prs", "ov-history", "nu-quick", "nu-suggest", "nu-chart", "jr-auto"];
+const COLLAPSE_VERSION = 2;   // bump when DEFAULT_COLLAPSED gains cards: existing users get the new ones folded once, then keep their own choices
 // Every state that comes from outside (local storage, LAN sync, cloud, import)
 // goes through here: fills in missing defaults and drops the legacy keys left
 // behind by an old version (a chat history and a daily-briefing marker nothing uses any more).
@@ -1526,11 +1552,19 @@ function normalizeState(obj){
   if(!st.dashboard || typeof st.dashboard !== "object") st.dashboard = {};
   if(!Array.isArray(st.dashboard.hidden)) st.dashboard.hidden = [];
   if(!Array.isArray(st.dashboard.collapsed)) st.dashboard.collapsed = DEFAULT_COLLAPSED.slice();
+  if((st.dashboard.collapseV || 0) < COLLAPSE_VERSION){
+    DEFAULT_COLLAPSED.forEach(k => { if(!st.dashboard.collapsed.includes(k)) st.dashboard.collapsed.push(k); });
+    st.dashboard.collapseV = COLLAPSE_VERSION;
+  }
   if(!Array.isArray(st.dashboard.order)) st.dashboard.order = [];
   st.habits.forEach(h => { if(!Array.isArray(h.doneDates)) h.doneDates = []; });
   st.profile = Object.assign({ name: "", goalWeight: "" }, st.profile);
   if(!st.foodOverrides || typeof st.foodOverrides !== "object") st.foodOverrides = {};
-  st.nutritionTargets = Object.assign({ protein: 180, carbs: 400, fat: 90, fiber: 30, water: 3000 }, st.nutritionTargets);
+  st.nutritionTargets = Object.assign({ protein: 180, carbs: 400, fat: 90, fiber: 30, water: 4000 }, st.nutritionTargets);
+  if(!st.nutritionTargets.waterV){   // one-time: the old default goal (3 L) becomes the new one (4 L); a goal the user set himself is kept
+    if(st.nutritionTargets.water === 3000) st.nutritionTargets.water = 4000;
+    st.nutritionTargets.waterV = 2;
+  }
   return st;
 }
 function loadState(){
@@ -2266,6 +2300,19 @@ function setProgressTabUI(sub){
   const act = document.querySelector("#progress-tabs .pill.active");
   if(act && act.scrollIntoView && window.innerWidth < 640) act.scrollIntoView({ inline: "center", block: "nearest" });
 }
+// A short staggered rise when a screen opens. Only on navigation, never on re-renders, so live updates stay calm.
+let enterTimer = null;
+function playEnter(scope){
+  if(!scope) return;
+  let i = 0;
+  [...scope.children].forEach(el => { if(el.offsetParent !== null) el.style.setProperty("--i", String(Math.min(i++, 7))); });
+  scope.classList.remove("enter"); void scope.offsetWidth; scope.classList.add("enter");
+  clearTimeout(enterTimer); enterTimer = setTimeout(() => document.querySelectorAll(".enter").forEach(e => e.classList.remove("enter")), 900);
+}
+function enterScope(name){
+  const v = document.getElementById("view-" + name);
+  return (name === "progress" && v) ? (v.querySelector(".subview.active") || v) : v;
+}
 function switchToView(name, sub){
   if(!VIEW_RENDERERS[name]) name = "home";
   if(name === "progress" && sub && SUB_RENDERERS[sub]) currentSub = sub;
@@ -2279,10 +2326,12 @@ function switchToView(name, sub){
   if(name === "progress") setProgressTabUI(currentSub);
   window.scrollTo(0, 0);
   renderView(name);
+  playEnter(enterScope(name));
 }
 function switchProgressTab(sub){
   if(!SUB_RENDERERS[sub]) return;
   currentSub = sub; setProgressTabUI(sub); renderProgress(); settleRings();
+  playEnter(enterScope("progress"));
 }
 document.querySelectorAll(".navitem").forEach(i => i.addEventListener("click", () => { haptic(); switchToView(i.dataset.view); }));
 document.querySelectorAll("#progress-tabs .pill").forEach(p => p.addEventListener("click", () => { haptic(); switchProgressTab(p.dataset.sub); }));
@@ -2335,7 +2384,7 @@ function capRows(tbody, key, list, n = 10){
   btn.textContent = expandedLists[key] ? "Show less" : "Show all " + list.length;
   return expandedLists[key] ? list : list.slice(0, n);
 }
-function capList(wrap, key, list, n = 10){
+function capList(wrap, key, list, n = 10){   // n = rows shown before "Show all"
   if(list.length <= n) return list;
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "showall";
   btn.textContent = expandedLists[key] ? "Show less" : "Show all " + list.length;
@@ -2601,10 +2650,11 @@ $("qa-meal").addEventListener("click", () => {
   const pill = document.querySelector(`#nu-meal-tabs .pill[data-meal="${mealForNow()}"]`);
   if(pill) pill.click();
 });
+const WATER_TAP = 700;   // one tap on Home = one bottle
 $("qa-water").addEventListener("click", () => {
-  state.water.unshift({ id: uid(), date: todayStr(), ml: 250 });
+  state.water.unshift({ id: uid(), date: todayStr(), ml: WATER_TAP });
   save(); haptic();
-  toast("+250 ml water · " + todayTotals().water + " ml today");
+  toast("+" + WATER_TAP + " ml water · " + todayTotals().water + " ml today");
   renderAll();
 });
 $("qa-weight").addEventListener("click", () => {
@@ -2776,8 +2826,19 @@ function ringSVG(pct, color, size=88, stroke=8, key){
       stroke-dasharray="${c}" stroke-dashoffset="${from}" data-target="${target}"></circle>
   </svg>`;
 }
+// Slim progress bars: like the rings, they slide from their previous fill to the new one.
+const barPrev = {};
+function barHTML(label, pct, color, display, key){
+  const to = Math.min(1, Math.max(0, pct || 0));
+  const from = (key && barPrev[key] != null) ? barPrev[key] : 0;
+  if(key) barPrev[key] = to;
+  return `<div class="mbar"><span class="mbar-l">${escapeHtml(label)}</span><div class="mbar-track"><div class="mbar-fill" style="background:${color}; transform:scaleX(${from});" data-to="${to}"></div></div><span class="mbar-v">${escapeHtml(display)}</span></div>`;
+}
 function settleRings(){
-  const run = () => document.querySelectorAll("circle.ring-fg[data-target]").forEach(c => { c.style.strokeDashoffset = c.getAttribute("data-target"); });
+  const run = () => {
+    document.querySelectorAll("circle.ring-fg[data-target]").forEach(c => { c.style.strokeDashoffset = c.getAttribute("data-target"); });
+    document.querySelectorAll(".mbar-fill[data-to]").forEach(b => { b.style.transform = "scaleX(" + b.getAttribute("data-to") + ")"; });
+  };
   if(typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(run)); else run();
 }
 function todayTotals(){
@@ -3535,7 +3596,7 @@ function renderFavorites(){
       fav.items.forEach(it => logFoodEntry(it.food, it.amount, fav.mealType, groupId));
       haptic("success"); toast(fav.name + " logged"); renderAll();
     });
-    const delBtn = document.createElement("button"); delBtn.className = "btn small"; delBtn.textContent = "Remove";
+    const delBtn = document.createElement("button"); delBtn.className = "x-btn"; delBtn.textContent = "✕"; delBtn.setAttribute("aria-label", "Remove");
     delBtn.addEventListener("click", () => { state.favoriteMeals = state.favoriteMeals.filter(x=>x.id!==fav.id); save(); renderFavorites(); });
     btnWrap.appendChild(logBtn); btnWrap.appendChild(delBtn);
     row.appendChild(btnWrap);
@@ -3641,7 +3702,7 @@ document.getElementById("nu-quick-form").addEventListener("submit", e => {
     cal: Math.round(kcal), protein: protein > 0 ? Math.round(protein * 10) / 10 : 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0 });
   e.target.reset(); save(); haptic("success"); toast(name + " · " + Math.round(kcal) + " kcal added"); renderAll();
 });
-[["nu-water-250", 250], ["nu-water-500", 500]].forEach(([id, ml]) => document.getElementById(id).addEventListener("click", () => {
+[["nu-water-250", 250], ["nu-water-500", 500], ["nu-water-700", 700]].forEach(([id, ml]) => document.getElementById(id).addEventListener("click", () => {
   state.water.unshift({ id: uid(), date: todayStr(), ml }); save(); haptic(); renderAll();
 }));
 document.getElementById("nu-daytype").addEventListener("click", e => {
@@ -3686,7 +3747,8 @@ document.getElementById("nu-targets-form").addEventListener("submit", e => {
     carbs: parseInt(document.getElementById("nu-target-carbs").value) || state.nutritionTargets.carbs,
     fat: parseInt(document.getElementById("nu-target-fat").value) || state.nutritionTargets.fat,
     fiber: parseInt(document.getElementById("nu-target-fiber").value) || state.nutritionTargets.fiber,
-    water: parseInt(document.getElementById("nu-target-water").value) || state.nutritionTargets.water
+    water: parseInt(document.getElementById("nu-target-water").value) || state.nutritionTargets.water,
+    waterV: 2
   };
   save(); haptic("success"); toast("Targets saved"); renderAll();
 });
@@ -3702,23 +3764,27 @@ function renderNutrition(){
   const t = state.nutritionTargets;
   const waterToday = state.water.filter(w=>w.date===today).reduce((s,w)=>s+w.ml,0);
 
+  // The three numbers that matter get rings; carbs, fat and fibre are slim bars underneath (still all visible, just quieter).
   const rings = [
     { label:"Calories", val:cal, goal:target[1], color:"#7C6FE0", display: cal.toLocaleString("en-US")+" / "+target[1].toLocaleString("en-US") },
     { label:"Protein", val:protein, goal:proteinTarget(), color:"#46B87C", display: protein.toFixed(0)+"g / " + proteinTarget() + "g" },
+    { label:"Water", val:waterToday, goal:t.water, color:"#6C8EE0", display: waterToday+" / "+t.water+" ml" },
+  ];
+  const bars = [
     { label:"Carbs", val:carbs, goal:t.carbs, color:"#8F9AC7", display: carbs.toFixed(0)+"g / "+t.carbs+"g" },
     { label:"Fat", val:fat, goal:t.fat, color:"#9678B0", display: fat.toFixed(0)+"g / "+t.fat+"g" },
     { label:"Fiber", val:fiber, goal:t.fiber, color:"#5B6EE8", display: fiber.toFixed(0)+"g / "+t.fiber+"g" },
-    { label:"Water", val:waterToday, goal:t.water, color:"#6C8EE0", display: waterToday+" / "+t.water+" ml" },
   ];
   document.getElementById("nu-rings").innerHTML = rings.map(r => `
     <div class="ringcard">
-      <div style="position:relative; width:68px; height:68px; display:flex; align-items:center; justify-content:center;">
-        ${ringSVG(r.goal ? r.val/r.goal : 0, r.color, 68, 7, "nu-" + r.label)}
-        <div style="position:absolute; font-weight:700; font-size:11.5px;">${Math.min(100, Math.round((r.val/r.goal)*100)) || 0}%</div>
+      <div style="position:relative; width:76px; height:76px; display:flex; align-items:center; justify-content:center;">
+        ${ringSVG(r.goal ? r.val/r.goal : 0, r.color, 76, 7, "nu-" + r.label)}
+        <div style="position:absolute; font-weight:700; font-size:12.5px;">${Math.min(100, Math.round((r.val/r.goal)*100)) || 0}%</div>
       </div>
       <div class="ringlabel">${r.label}</div>
       <div class="ringval" style="font-size:11.5px;">${r.display}</div>
     </div>`).join("");
+  document.getElementById("nu-macros").innerHTML = bars.map(b => barHTML(b.label, b.goal ? b.val/b.goal : 0, b.color, b.display, "nu-" + b.label)).join("");
   document.getElementById("nu-target-line").textContent = target[0].toLocaleString("en-US") + "–" + target[1].toLocaleString("en-US") + " kcal";
   document.querySelectorAll("#nu-daytype .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.daytype === state.dayType));
 
@@ -3815,14 +3881,14 @@ function renderMental(){
   const wrap = document.getElementById("mental-list");
   wrap.innerHTML = "";
   document.getElementById("mental-empty").style.display = state.mental.length ? "none" : "block";
-  capList(wrap, "mental", state.mental).forEach(m => {
+  capList(wrap, "mental", state.mental, 5).forEach(m => {
     const row = document.createElement("div");
     row.className = "rowline";
     row.style.flexDirection = "column"; row.style.alignItems = "stretch";
     row.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span class="mono" style="color:var(--muted);">${fmtDate(m.date)}</span>
-        <div style="display:flex; gap:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <span class="mono" style="color:var(--muted); white-space:nowrap;">${fmtDate(m.date)}</span>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
           <span class="tag violet">mood ${m.mood}</span><span class="tag red">stress ${m.stress}</span>
           <span class="tag amber">motiv ${m.motivation}</span><span class="tag green">energy ${m.energy}</span>
         </div>
@@ -3832,7 +3898,8 @@ function renderMental(){
       ${m.gratitude ? `<div style="font-size:12px; color:var(--muted);">Grateful: ${escapeHtml(m.gratitude)}</div>` : ""}
     `;
     const btn = document.createElement("button");
-    btn.className = "btn small"; btn.style.marginTop = "8px"; btn.style.alignSelf = "flex-start"; btn.textContent = "Remove";
+    btn.className = "x-btn x-corner"; btn.textContent = "✕"; btn.setAttribute("aria-label", "Remove");
+    row.classList.add("has-corner");
     btn.addEventListener("click", () => { state.mental = state.mental.filter(x=>x.id!==m.id); save(); renderAll(); });
     row.appendChild(btn);
     wrap.appendChild(row);
@@ -3855,7 +3922,7 @@ function renderLearning(){
   const wrap = document.getElementById("learn-list");
   wrap.innerHTML = "";
   document.getElementById("learn-empty").style.display = state.learning.length ? "none" : "block";
-  capList(wrap, "learning", state.learning).forEach(l => {
+  capList(wrap, "learning", state.learning, 5).forEach(l => {
     const row = document.createElement("div");
     row.className = "rowline";
     row.innerHTML = `
@@ -3866,7 +3933,7 @@ function renderLearning(){
       <span class="mono" style="color:var(--muted-2); font-size:11px;">${fmtDate(l.date)}</span>
     `;
     const btn = document.createElement("button");
-    btn.className = "btn small"; btn.textContent = "Remove";
+    btn.className = "x-btn"; btn.textContent = "✕"; btn.setAttribute("aria-label", "Remove");
     btn.addEventListener("click", () => { state.learning = state.learning.filter(x=>x.id!==l.id); save(); renderAll(); });
     row.appendChild(btn);
     wrap.appendChild(row);
@@ -3914,7 +3981,7 @@ function renderHiking(){
     row.className = "rowline";
     row.innerHTML = `<div class="check ${g.packed?"done":""}">${g.packed?"✓":""}</div><div class="main">${escapeHtml(g.name)}</div>`;
     row.querySelector(".check").addEventListener("click", () => { g.packed = !g.packed; save(); renderAll(); });
-    const btn = document.createElement("button"); btn.className="btn small"; btn.textContent="Remove";
+    const btn = document.createElement("button"); btn.className="x-btn"; btn.textContent="✕"; btn.setAttribute("aria-label", "Remove");
     btn.addEventListener("click", () => { state.gear = state.gear.filter(x=>x.id!==g.id); save(); renderAll(); });
     row.appendChild(btn);
     gwrap.appendChild(row);
@@ -3996,11 +4063,11 @@ function renderMedia(){
   const mwrap = document.getElementById("media-list");
   mwrap.innerHTML = "";
   document.getElementById("media-empty").style.display = state.media.length ? "none" : "block";
-  capList(mwrap, "media", state.media).forEach(m => {
+  capList(mwrap, "media", state.media, 6).forEach(m => {
     const row = document.createElement("div");
     row.className = "rowline";
     row.innerHTML = `<div class="main">${escapeHtml(m.title)} <span class="tag violet">${escapeHtml(m.type)}</span></div>${m.rating?`<span class="tag amber">${m.rating}/10</span>`:""}`;
-    const btn = document.createElement("button"); btn.className="btn small"; btn.textContent="Remove";
+    const btn = document.createElement("button"); btn.className="x-btn"; btn.textContent="✕"; btn.setAttribute("aria-label", "Remove");
     btn.addEventListener("click", () => { state.media = state.media.filter(x=>x.id!==m.id); save(); renderAll(); });
     row.appendChild(btn);
     mwrap.appendChild(row);
@@ -4014,7 +4081,7 @@ function renderMedia(){
     const row = document.createElement("div");
     row.className = "rowline";
     row.innerHTML = `<div class="main"><div style="font-weight:500; font-size:13.5px;">${escapeHtml(g.name)}</div>${g.note?`<div style="font-size:12px; color:var(--muted); margin-top:3px;">${escapeHtml(g.note)}</div>`:""}</div>`;
-    const btn = document.createElement("button"); btn.className="btn small"; btn.textContent="Remove";
+    const btn = document.createElement("button"); btn.className="x-btn"; btn.textContent="✕"; btn.setAttribute("aria-label", "Remove");
     btn.addEventListener("click", () => { state.games = state.games.filter(x=>x.id!==g.id); save(); renderAll(); });
     row.appendChild(btn);
     gwrap.appendChild(row);
@@ -4211,7 +4278,7 @@ function commitFact(fact, tracker){
 // ==================== TASKS, PROJECTS & HABITS ====================
 // A task is {id, title, due:'YYYY-MM-DD'|null, projectId|null, done, doneDate}. Title is the only required field.
 const taskUI = { pane: "tasks", due: "none", dueCustom: "", project: "", filter: "all", showDone: false };
-const HABIT_SUGGESTIONS = ["Drink 3 L of water", "Read 20 minutes", "Walk 10,000 steps", "Stretch 10 minutes", "No phone in bed"];
+const HABIT_SUGGESTIONS = ["Drink 4 L of water", "Read 20 minutes", "Walk 10,000 steps", "Stretch 10 minutes", "No phone in bed"];
 
 function addTask(title, opts){
   title = (title || "").trim().slice(0, 140);
@@ -4864,6 +4931,8 @@ function toggleCollapsed(key){
   const f = state.dashboard.collapsed, i = f.indexOf(key);
   if(i >= 0) f.splice(i, 1); else f.push(key);
   save(); haptic(); applyDashboard();
+  const card = document.querySelector('[data-collapse="' + key + '"]');
+  if(card && !card.classList.contains("collapsed")){ card.classList.add("just-opened"); setTimeout(() => card.classList.remove("just-opened"), 400); }   // unfolds with a soft reveal
 }
 document.addEventListener("click", e => {
   const head = e.target.closest("[data-collapse] > .card-head, [data-collapse] > .eyebrow");
